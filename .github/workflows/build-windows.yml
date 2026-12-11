@@ -1,5 +1,9 @@
 name: Build Lattisu for Windows
 
+# 触发方式：
+#   1. 手动：Actions 页 → 选这个 workflow → Run workflow
+#   2. 推 tag：git tag v0.99 && git push --tags
+# 编完在本次运行的 Artifacts 里下载 Lattisu-Windows.zip
 on:
   workflow_dispatch:
   push:
@@ -8,14 +12,16 @@ on:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
 
     steps:
+      # 1. 插件源码（本仓库，构建根是仓库根的 juce/ 子目录）
       - name: Checkout plugin source
         uses: actions/checkout@v4
         with:
           path: Lattisu
 
+      # 2. JUCE 8.0.4：用官方 tag，不打包进本仓库
       - name: Checkout JUCE 8.0.4
         uses: actions/checkout@v4
         with:
@@ -23,22 +29,27 @@ jobs:
           ref: 8.0.4
           path: JUCE
 
+      # 3. WebView2 静态库：JUCE 的 WebBrowserComponent 在 Windows 上需要它
+      #    装到 JUCE 默认搜索的用户 NuGet 目录
       - name: Install WebView2 SDK
         shell: pwsh
         run: |
           Register-PackageSource -provider NuGet -name nugetRepository -location https://www.nuget.org/api/v2 -ErrorAction SilentlyContinue
           Install-Package Microsoft.Web.WebView2 -Scope CurrentUser -RequiredVersion 1.0.1901.177 -Source nugetRepository -Force
 
+      # 4. 配置：只编 VST3 + Standalone，JUCE 路径指到刚拉下来的目录
       - name: Configure
         shell: pwsh
         run: |
           cmake -S Lattisu/juce -B Lattisu/juce/build-win -G "Visual Studio 17 2022" -A x64 -DJUCE_PATH="${{ github.workspace }}/JUCE"
 
+      # 5. 编译 Release
       - name: Build
         shell: pwsh
         run: |
           cmake --build Lattisu/juce/build-win --config Release --parallel
 
+      # 6. 收集产物：VST3 整个目录 + Standalone exe + 安装说明
       - name: Stage artifacts
         shell: pwsh
         run: |
@@ -48,7 +59,9 @@ jobs:
           Copy-Item -Recurse -Force "$art/VST3/Lattisu.vst3" "$stage/"
           Copy-Item -Force "$art/Standalone/Lattisu.exe" "$stage/"
           Copy-Item -Force "Lattisu/juce/安装说明-Windows.txt" "$stage/"
+          Get-ChildItem -Recurse $stage | Select-Object FullName
 
+      # 7. 上传：在本次运行页面底部 Artifacts 下载
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
