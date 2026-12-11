@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>画板 · 布局标注</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0F0F11;
+  font-family:-apple-system,'SF Pro Display','Helvetica Neue',sans-serif;
+  -webkit-font-smoothing:antialiased}
+
+/* ---------- 底图：默认雾化，退到后面 ---------- */
+#bg{position:fixed;left:50%;transform:translateX(-50%);top:22px;
+  width:740px;height:590px;border:0;pointer-events:none;
+  opacity:0;filter:blur(3.4px) brightness(.76) saturate(.5);
+  transition:opacity .22s ease,filter .22s ease;z-index:0}
+#bg.on{opacity:.60}
+#bg.on.lit{opacity:1;filter:none}
+
+#c{position:fixed;inset:0;z-index:1;touch-action:none;cursor:crosshair}
+
+#hint{position:fixed;left:50%;transform:translateX(-50%);top:20px;z-index:3;
+  font:10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.16em;color:#4a4c52;pointer-events:none;user-select:none}
+
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:3;
+  display:flex;align-items:center;gap:2px;padding:5px;border-radius:14px;
+  border:.5px solid rgba(255,255,255,.13);
+  background:rgba(26,26,30,.82);
+  -webkit-backdrop-filter:blur(16px) saturate(.5);
+  backdrop-filter:blur(16px) saturate(.5);
+  box-shadow:0 14px 34px rgba(0,0,0,.55)}
+button{font:500 11px/1 -apple-system,'SF Pro Display',sans-serif;
+  letter-spacing:.06em;color:#9a9ca1;background:transparent;border:0;
+  border-radius:9px;padding:8px 11px;cursor:pointer;white-space:nowrap;
+  transition:color .12s,background .12s}
+button:hover{color:#e4e6e9;background:rgba(255,255,255,.055)}
+button.on{color:#0F0F11;background:#e6e7ea}
+button:active{transform:translateY(.5px)}
+.sep{width:1px;height:20px;background:rgba(255,255,255,.10);margin:0 4px}
+
+/* ---------- 打字输入框 ---------- */
+.txtin{position:fixed;z-index:6;min-width:64px;max-width:420px;
+  background:rgba(8,8,10,.55);border:1px solid rgba(255,255,255,.38);
+  border-radius:5px;padding:2px 6px;color:#fff;
+  font:500 14px/1.35 -apple-system,'SF Pro Display','Helvetica Neue',sans-serif;
+  outline:none;caret-color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+</style>
+</head>
+<body>
+
+<iframe id="bg" src="boards.html?bare=1" scrolling="no"></iframe>
+<canvas id="c"></canvas>
+<div id="hint">画完 ⌘⇧4 截图发我</div>
+
+<div id="bar">
+  <button data-bd="0" class="on">A</button>
+  <button data-bd="1">B</button>
+  <button data-bd="2">C</button>
+  <button data-bd="3">D</button>
+  <button data-bd="4">E</button>
+  <span class="sep"></span>
+  <button data-tool="pen" class="on">笔</button>
+  <button data-tool="rect">框</button>
+  <button data-tool="arrow">箭头</button>
+  <button data-tool="text">字</button>
+  <span class="sep"></span>
+  <button data-w="2.2">细</button>
+  <button data-w="4.2" class="on">粗</button>
+  <span class="sep"></span>
+  <button id="undo">撤销</button>
+  <button id="clear">清空</button>
+  <span class="sep"></span>
+  <button id="bgt" class="on">底图</button>
+  <button id="fog" class="on">雾化</button>
+</div>
+
+<script>
+var cv  = document.getElementById('c');
+var ctx = cv.getContext('2d');
+var bg  = document.getElementById('bg');
+
+var W = 0, H = 0, DPR = Math.min(2, window.devicePixelRatio || 1);
+var strokes = [], cur = null;
+var tool = 'pen', wgt = 4.2;
+var TXT = 14;                       // 文字字号
+
+/* ---------- 画布尺寸 ---------- */
+function resize() {
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width  = Math.round(W * DPR);
+  cv.height = Math.round(H * DPR);
+  cv.style.width  = W + 'px';
+  cv.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  redraw();
+}
+window.addEventListener('resize', resize);
+
+/* ---------- 绘制 ---------- */
+function drawOne(s) {
+  var p, i, a, b, ang, L = 14;
+  ctx.save();
+
+  if (s.tool === 'text') {
+    ctx.font = '500 ' + (s.w || TXT) + 'px -apple-system,"SF Pro Display","Helvetica Neue",sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,255,255,.97)';
+    ctx.shadowColor = 'rgba(0,0,0,.9)';
+    ctx.shadowBlur = 7;
+    ctx.fillText(s.text, s.pts[0][0], s.pts[0][1]);
+    ctx.restore();
+    return;
+  }
+
+  ctx.strokeStyle = 'rgba(255,255,255,' + (s.a || 0.94) + ')';
+  ctx.lineWidth = s.w;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (s.tool === 'pen') {
+    ctx.beginPath();
+    for (i = 0; i < s.pts.length; i++) {
+      p = s.pts[i];
+      if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    }
+    if (s.pts.length === 1) ctx.lineTo(s.pts[0][0] + 0.1, s.pts[0][1]);
+    ctx.stroke();
+
+  } else if (s.tool === 'rect') {
+    a = s.pts[0]; b = s.pts[s.pts.length - 1];
+    ctx.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+
+  } else if (s.tool === 'arrow') {
+    a = s.pts[0]; b = s.pts[s.pts.length - 1];
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+    ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    ctx.beginPath();
+    ctx.moveTo(b[0], b[1]);
+    ctx.lineTo(b[0] - L * Math.cos(ang - 0.42), b[1] - L * Math.sin(ang - 0.42));
+    ctx.moveTo(b[0], b[1]);
+    ctx.lineTo(b[0] - L * Math.cos(ang + 0.42), b[1] - L * Math.sin(ang + 0.42));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function redraw() {
+  ctx.clearRect(0, 0, W, H);
+  for (var i = 0; i < strokes.length; i++) drawOne(strokes[i]);
+  if (cur) drawOne(cur);
+}
+
+/* ---------- 打字 ---------- */
+var txtBox = null;
+function openText(x, y) {
+  closeText();
+  var iw = Math.min(420, Math.max(64, W - x - 24));
+  var inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'txtin';
+  inp.style.left = x + 'px';
+  inp.style.top  = (y - 11) + 'px';
+  inp.style.width = iw + 'px';
+  inp.setAttribute('spellcheck', 'false');
+  document.body.appendChild(inp);
+  txtBox = inp;
+  inp.focus();
+
+  var done = false;
+  function commit(ok) {
+    if (done) return;
+    done = true;
+    var t = inp.value.replace(/\s+$/, '');
+    if (ok && t) strokes.push({ tool: 'text', w: TXT, pts: [[x, y]], text: t });
+    if (inp.parentNode) inp.parentNode.removeChild(inp);
+    if (txtBox === inp) txtBox = null;
+    redraw();
+  }
+  inp.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); commit(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); commit(false); }
+    e.stopPropagation();
+  });
+  inp.addEventListener('blur', function () { commit(true); });
+  inp.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+}
+function closeText() {
+  if (txtBox && txtBox.blur) txtBox.blur();
+}
+
+/* ---------- 指针 ---------- */
+cv.addEventListener('pointerdown', function (e) {
+  if (e.button !== 0) return;
+  if (tool === 'text') { e.preventDefault(); openText(e.clientX, e.clientY); return; }
+  cv.setPointerCapture(e.pointerId);
+  cur = { tool: tool, w: wgt, pts: [[e.clientX, e.clientY]] };
+  redraw();
+});
+
+cv.addEventListener('pointermove', function (e) {
+  if (!cur) return;
+  var p = [e.clientX, e.clientY];
+  if (cur.tool === 'pen') cur.pts.push(p);
+  else if (cur.pts.length > 1) cur.pts[cur.pts.length - 1] = p;
+  else cur.pts.push(p);
+  redraw();
+});
+
+function finish() {
+  if (!cur) return;
+  if (cur.tool !== 'pen') {
+    if (cur.pts.length < 2) cur.pts.push([cur.pts[0][0] + 1, cur.pts[0][1] + 1]);
+    cur.pts = [cur.pts[0], cur.pts[cur.pts.length - 1]];
+  }
+  strokes.push(cur);
+  cur = null;
+  redraw();
+}
+cv.addEventListener('pointerup', finish);
+cv.addEventListener('pointercancel', finish);
+
+/* ---------- 工具栏 ---------- */
+function group(attr, cb) {
+  var els = document.querySelectorAll('[' + attr + ']');
+  Array.prototype.forEach.call(els, function (el) {
+    el.addEventListener('click', function () {
+      Array.prototype.forEach.call(els, function (x) { x.classList.remove('on'); });
+      el.classList.add('on');
+      cb(el.getAttribute(attr));
+    });
+  });
+}
+group('data-tool', function (v) {
+  tool = v;
+  cv.style.cursor = (v === 'text') ? 'text' : 'crosshair';
+  if (v !== 'text') closeText();
+});
+group('data-w', function (v) { wgt = parseFloat(v); });
+
+/* ---------- 换版 ---------- */
+var bdNow = 0;
+function goBoard(i) {
+  bdNow = i;
+  try { bg.contentWindow.postMessage({ t: 'go', i: i }, '*'); } catch (err) {}
+  var els = document.querySelectorAll('[data-bd]');
+  Array.prototype.forEach.call(els, function (x) {
+    x.classList.toggle('on', +x.getAttribute('data-bd') === i);
+  });
+}
+group('data-bd', function (v) { goBoard(+v); });
+
+document.getElementById('undo').addEventListener('click', function () {
+  strokes.pop(); redraw();
+});
+document.getElementById('clear').addEventListener('click', function () {
+  strokes = []; cur = null; closeText(); redraw();
+});
+
+/* ---------- 底图 / 雾化 ---------- */
+var showBg = true, fog = true;
+function applyBg() {
+  bg.classList.toggle('on', showBg);
+  bg.classList.toggle('lit', !fog);
+  document.getElementById('bgt').classList.toggle('on', showBg);
+  document.getElementById('fog').classList.toggle('on', fog && showBg);
+}
+document.getElementById('bgt').addEventListener('click', function () {
+  showBg = !showBg; applyBg();
+});
+document.getElementById('fog').addEventListener('click', function () {
+  fog = !fog; applyBg();
+});
+
+/* ---------- 快捷键 ---------- */
+window.addEventListener('keydown', function (e) {
+  if (txtBox) return;
+  if (e.key >= '1' && e.key <= '5') { e.preventDefault(); goBoard(+e.key - 1); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault(); strokes.pop(); redraw();
+  }
+  if (e.metaKey && e.key === 'Backspace') {
+    e.preventDefault(); strokes = []; redraw();
+  }
+});
+
+/* 子页加载完再对一次版号 */
+bg.addEventListener('load', function () { goBoard(bdNow); });
+
+/* ---------- 启动 ---------- */
+resize();
+applyBg();
+</script>
+</body>
+</html>

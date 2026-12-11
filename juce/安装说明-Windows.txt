@@ -1,0 +1,33 @@
+Lattisu Vocoder 0.99 Alpha — Windows 安装说明
+==============================================
+
+测试版，64 位 Windows。包含 VST3 与独立版两种格式。
+
+一、安装位置
+------------
+1) VST3（Cubase / Ableton / Reaper / FL Studio 等）
+   把整个 Lattisu.vst3 文件夹复制到：
+   C:\Program Files\Common Files\VST3\
+   （若没有权限，也可放到任意目录，部分宿主支持手动扫描 VST3 路径）
+
+2) 独立版
+   Lattisu.exe 双击即可运行，无需安装。
+
+装完重启宿主，在插件列表搜 Lattisu。
+
+二、被 SmartScreen 拦住怎么办
+-----------------------------
+未做代码签名，首次运行可能提示「Windows 已保护你的电脑」。
+点「更多信息」→「仍要运行」即可。
+若宿主扫描不到插件，检查 VST3 文件夹是否放对了位置，然后重启宿主。
+
+三、侧链输入
+------------
+给插件轨加 Sidechain 输入，Modulation 会跟随该信号。
+
+四、小提醒
+----------
+预设存在：
+   C:\Users\<你的用户名>\AppData\Roaming\Lattisu\Presets
+Preset 菜单里的 Open Preset Folder 可直接打开。
+遇到问题请把宿主名、系统版本和复现步骤发回来，谢谢！

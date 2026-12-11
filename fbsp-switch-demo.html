@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FB / SP 切换 · 细微像素 + 液化 + 数码缺失</title>
+<style>
+  :root { --bg:#0F0F11; --c:127,212,230; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:#e8eaee;
+    font-family:-apple-system,"SF Pro Display","PingFang SC",sans-serif;
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 20px;gap:18px}
+  .cap{text-align:center}
+  .cap h2{font-size:13px;font-weight:600;letter-spacing:2px;margin:0 0 7px;color:#c9cbd0}
+  .cap p{font-size:12px;color:#767980;margin:0;letter-spacing:.3px}
+
+  .panel{position:relative;width:780px;max-width:100%;height:150px;background:#1C1C1F;
+    border:.5px solid #303034;border-radius:16px;overflow:hidden}
+  .topbar{height:56px;display:flex;align-items:center;padding:0 16px;position:relative;z-index:10;
+    background:rgba(32,32,36,.40);-webkit-backdrop-filter:blur(12px) saturate(.4);backdrop-filter:blur(12px) saturate(.4)}
+  .brand{font:600 12px/1 -apple-system,sans-serif;letter-spacing:2.8px;color:#e6e8ec}
+  .dot{width:5px;height:5px;border-radius:50%;background:rgb(var(--c));margin-left:9px}
+  .tbright{margin-left:auto;display:flex;align-items:center;gap:2px}
+  .tbtn{font:500 10.5px/1 -apple-system,sans-serif;letter-spacing:.10em;color:#7c7f85;
+    background:transparent;border:0;border-radius:7px;padding:6px 9px;cursor:pointer}
+  .tbtn:hover{background:rgba(255,255,255,.055)}
+  .engbtn{position:relative;width:104px;height:24px;padding:2px 0;background:transparent;border:0;cursor:pointer}
+  #cv{width:104px;height:20px;filter:url(#liqBit);display:block;margin:0 auto;position:relative;z-index:1}
+  #cv.pix{image-rendering:pixelated;image-rendering:crisp-edges}
+  /* 蒙光：从中心往外散的两团极淡柔光，边缘柔化——弱扭曲 + 模糊 + 不硬裁 */
+  .engbtn .halo{position:absolute;left:-10px;right:-10px;top:-8px;bottom:-8px;
+    opacity:0;pointer-events:none;z-index:0;filter:url(#haloWarp) blur(9px)}
+  .engbtn .halo i{position:absolute;left:50%;top:50%;width:74%;height:150%;border-radius:50%;display:block;
+    transform:translate(-50%,-50%) scale(.3)}
+  .halo i:nth-child(1){background:radial-gradient(ellipse at center, rgba(var(--c),.085) 0%, rgba(var(--c),.045) 34%, transparent 68%)}
+  .halo i:nth-child(2){background:radial-gradient(ellipse at center, rgba(var(--c),.055) 0%, rgba(var(--c),.028) 34%, transparent 70%)}
+  .halo.run{animation:haloFade .6s both}
+  .halo.run i:nth-child(1){animation:bloomA .6s cubic-bezier(.25,.7,.3,1) both}
+  .halo.run i:nth-child(2){animation:bloomB .6s cubic-bezier(.25,.7,.3,1) both}
+  @keyframes haloFade{0%{opacity:0}22%{opacity:.9}68%{opacity:.6}100%{opacity:0}}
+  @keyframes bloomA{0%{transform:translate(-50%,-50%) scale(.25)}100%{transform:translate(-50%,-50%) scale(1.05)}}
+  @keyframes bloomB{0%{transform:translate(-50%,-50%) scale(.25)}100%{transform:translate(-50%,-50%) scale(1.35)}}
+
+  .ctrls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  button.go{background:transparent;border:1px solid rgba(255,255,255,.16);color:#e8eaee;
+    border-radius:8px;padding:9px 16px;font-size:12px;letter-spacing:.4px;cursor:pointer}
+  button.go:hover{border-color:rgb(var(--c));color:rgb(var(--c))}
+  .state{font:500 11px/1 -apple-system,sans-serif;color:#6f7278;letter-spacing:1px}
+</style>
+</head>
+<body>
+  <div class="cap">
+    <h2>FB / SP 切换 · 细微像素 + 液化 + 数码缺失</h2>
+    <p>细颗粒 bitcrush → 随机挖洞缺失 → 叠轻微液化 → 中点换字 → 归位 · 颜色恒定不点亮</p>
+  </div>
+
+  <div class="panel" id="panel">
+    <div class="topbar">
+      <span class="brand">LUCID</span><span class="dot"></span>
+      <span class="tbright">
+        <button class="tbtn engbtn" id="engBtn"><span class="halo" id="halo"><i></i><i></i></span><canvas id="cv" width="208" height="40"></canvas></button>
+        <button class="tbtn">BYPASS</button>
+      </span>
+    </div>
+  </div>
+
+  <div class="state" id="state">FilterBank</div>
+  <div class="ctrls"><button class="go" onclick="pixSwitch()">切换</button></div>
+
+  <!-- 液化：跟界面液态同一套做法，scale 由动画驱动，结束归零 -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <filter id="liqBit" x="-30%" y="-40%" width="160%" height="180%">
+        <feTurbulence id="liqNoise" type="fractalNoise" baseFrequency="0.03 0.07" numOctaves="2" seed="5" result="n"/>
+        <feDisplacementMap id="liqDisp" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <!-- 蒙光专用液态扭曲：让柔光边缘涌动，不是静态光斑 -->
+      <filter id="haloWarp" x="-40%" y="-40%" width="180%" height="180%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.02 0.05" numOctaves="2" seed="9" result="hn">
+          <animate attributeName="baseFrequency" dur="0.62s" values="0.02 0.05; 0.03 0.08; 0.02 0.05" repeatCount="indefinite" fill="freeze"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="hn" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+
+<script>
+  var btn = document.getElementById('engBtn');
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var state = document.getElementById('state');
+  var liqDisp = document.getElementById('liqDisp');
+  var liqNoise = document.getElementById('liqNoise');
+
+  // 离屏画清晰文字；tmp 做降采样；再硬边放大回显示 canvas
+  var off = document.createElement('canvas'); off.width = 208; off.height = 40;
+  var octx = off.getContext('2d');
+  var tmp = document.createElement('canvas');
+
+  var eng = 'band', busy = false;
+  var COL = '#9a9ca2';                       // 两态恒定同色，不做点亮
+  function target(){ return eng === 'band' ? 'Spectral' : 'FilterBank'; }
+
+  function drawText(txt){
+    octx.clearRect(0,0,off.width,off.height);
+    octx.fillStyle = COL;
+    octx.font = '500 21px -apple-system, "SF Pro Display", sans-serif';
+    octx.textAlign = 'center'; octx.textBaseline = 'middle';
+    octx.fillText(txt, off.width/2, off.height/2 + 1);
+  }
+
+  // 数码缺失：随机挖掉降采样后的小格子（透明），每 70ms 换一次布局，跳动感
+  var holeMask = null, holeAt = -1e9;
+  function makeHoles(w, h, density){
+    var m = new Uint8Array(w * h);
+    for (var i = 0; i < m.length; i++) m[i] = Math.random() < density ? 1 : 0;
+    return m;
+  }
+
+  // block 越大，小方块越大；peek 越高，缺失越多
+  function render(block, env, now){
+    var sw = Math.max(2, Math.round(off.width / block));
+    var sh = Math.max(2, Math.round(off.height / block));
+    tmp.width = sw; tmp.height = sh;
+    var tc = tmp.getContext('2d');
+    tc.imageSmoothingEnabled = true;                 // 降采样取平均
+    tc.clearRect(0,0,sw,sh);
+    tc.drawImage(off,0,0,off.width,off.height,0,0,sw,sh);
+
+    // 挖洞：密度随 env 上升，峰值约 3 成格子缺失
+    if (env > 0.02 && now !== undefined){
+      if (!holeMask || holeMask.length !== sw * sh || now - holeAt > 70){
+        holeMask = makeHoles(sw, sh, 0.30 * env);
+        holeAt = now;
+      }
+      for (var y = 0; y < sh; y++){
+        for (var x = 0; x < sw; x++){
+          if (holeMask[y * sw + x]) tc.clearRect(x, y, 1, 1);
+        }
+      }
+    }
+
+    ctx.imageSmoothingEnabled = false;               // 放大保持硬边方块
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.drawImage(tmp,0,0,sw,sh,0,0,cv.width,cv.height);
+  }
+
+  function renderClear(){                            // 结束：1:1 直画，不降采样、不挖洞
+    ctx.imageSmoothingEnabled = true;
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.drawImage(off,0,0);
+  }
+  drawText('FilterBank'); renderClear();
+
+  var halo = document.getElementById('halo');
+  function pixSwitch(){
+    if (busy) return; busy = true;
+    cv.classList.add('pix');                          // 动画期间才开像素化
+    halo.classList.remove('run'); void halo.offsetWidth; halo.classList.add('run');
+    var t0 = performance.now(), dur = 460, swapped = false;
+    var next = target();
+    function step(now){
+      var t = (now - t0) / dur;
+      var env = Math.sin(Math.PI * t);
+      if (t >= 1){
+        eng = eng === 'band' ? 'fft' : 'band';
+        drawText(next); renderClear();
+        cv.classList.remove('pix');                   // 收尾摘掉像素化，恢复清晰
+        if (liqDisp) liqDisp.setAttribute('scale', '0');
+        state.textContent = next; busy = false; return;
+      }
+      // 中点（缺失最重时）换字，颜色始终不变
+      if (t >= 0.5 && !swapped){ swapped = true; drawText(next); holeAt = -1e9; }
+      render(2 + 6 * env, env, now);                 // 细微颗粒 + 随机挖洞
+      if (liqDisp) liqDisp.setAttribute('scale', (5 * env).toFixed(2));  // 轻微液化同步
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+</script>
+</body>
+</html>
