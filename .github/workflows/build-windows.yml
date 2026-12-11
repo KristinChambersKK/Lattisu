@@ -1,0 +1,57 @@
+name: Build Lattisu for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout plugin source
+        uses: actions/checkout@v4
+        with:
+          path: Lattisu
+
+      - name: Checkout JUCE 8.0.4
+        uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: 8.0.4
+          path: JUCE
+
+      - name: Install WebView2 SDK
+        shell: pwsh
+        run: |
+          Register-PackageSource -provider NuGet -name nugetRepository -location https://www.nuget.org/api/v2 -ErrorAction SilentlyContinue
+          Install-Package Microsoft.Web.WebView2 -Scope CurrentUser -RequiredVersion 1.0.1901.177 -Source nugetRepository -Force
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S Lattisu/juce -B Lattisu/juce/build-win -G "Visual Studio 17 2022" -A x64 -DJUCE_PATH="${{ github.workspace }}/JUCE"
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake --build Lattisu/juce/build-win --config Release --parallel
+
+      - name: Stage artifacts
+        shell: pwsh
+        run: |
+          $art = "Lattisu/juce/build-win/LucidVocoder_artefacts/Release"
+          $stage = "Lattisu-Windows"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Recurse -Force "$art/VST3/Lattisu.vst3" "$stage/"
+          Copy-Item -Force "$art/Standalone/Lattisu.exe" "$stage/"
+          Copy-Item -Force "Lattisu/juce/安装说明-Windows.txt" "$stage/"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lattisu-Windows
+          path: Lattisu-Windows/
+          if-no-files-found: error
