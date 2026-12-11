@@ -82,18 +82,20 @@ target_link_libraries(LucidVocoder
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
 
-juce_add_console_app(LucidRender PRODUCT_NAME "LucidRender")
-target_sources(LucidRender PRIVATE
-    Tools/RenderTest.cpp
-    Source/VocoderEngine.cpp)
-target_include_directories(LucidRender PRIVATE Source)
-target_compile_definitions(LucidRender PRIVATE
-    JUCE_USE_CURL=0
-    JUCE_DISPLAY_SPLASH_SCREEN=0)
-target_link_libraries(LucidRender
-    PRIVATE
-        juce::juce_audio_formats
-        juce::juce_dsp
-    PUBLIC
-        juce::juce_recommended_config_flags
-        juce::juce_recommended_warning_flags)
+if(APPLE)
+    juce_add_console_app(LucidRender PRODUCT_NAME "LucidRender")
+    target_sources(LucidRender PRIVATE
+        Tools/RenderTest.cpp
+        Source/VocoderEngine.cpp)
+    target_include_directories(LucidRender PRIVATE Source)
+    target_compile_definitions(LucidRender PRIVATE
+        JUCE_USE_CURL=0
+        JUCE_DISPLAY_SPLASH_SCREEN=0)
+    target_link_libraries(LucidRender
+        PRIVATE
+            juce::juce_audio_formats
+            juce::juce_dsp
+        PUBLIC
+            juce::juce_recommended_config_flags
+            juce::juce_recommended_warning_flags)
+endif()
