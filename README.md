@@ -1,6 +1,6 @@
 # Lattisu
 
-Lattisu是一款基于 JUCE 8 的声码器插件，0.99 Alpha。
+Lattisu是一款基于 JUCE 8 的声码器插件，当前版本0.99 Alpha。
 支持 macOS（AU / VST3）和 Windows（VST3）。
 
 ## 安装
