@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
+#include "MacFocusHelper.h"
 #include <BinaryData.h>
 
 #if JUCE_MAC
@@ -59,6 +60,19 @@ LucidVocoderEditor::LucidVocoderEditor (LucidVocoderProcessor& p)
                 .withResourceProvider (&LucidVocoderEditor::provideResource)
                 .withEventListener ("snapshot",
                                     [this] (const juce::var& v) { proc.applySnapshot (v); })
+                /* 键盘焦点采用「原生守门」：timer 每帧检查——只要前端不在文本框打字，
+                   就把焦点夺回宿主，空格归 DAW transport。前端只上报 wantKeys 状态。 */
+                .withEventListener ("wantKeys", [this] (const juce::var& v)
+                {
+                    wantKeys.store ((int) v["want"] == 1);
+                    guardKeyboardFocus();
+                })
+                /* 双击进入输入时前端主动抢一次焦点，否则打字时焦点还在宿主手里 */
+                .withEventListener ("grabFocus", [this] (const juce::var&)
+                {
+                    if (auto* peer = web.getPeer())
+                        lattisuGrabKeyboardFocus (peer->getNativeHandle());
+                })
                 .withEventListener ("requestState", [this] (const juce::var&)
                 {
                     web.emitEventIfBrowserIsVisible ("state", proc.makeSnapshot());
@@ -67,6 +81,10 @@ LucidVocoderEditor::LucidVocoderEditor (LucidVocoderProcessor& p)
                 .withEventListener ("abSlots", [this] (const juce::var& v)
                 {
                     proc.setABSlots (v.toString());
+                })
+                .withEventListener ("presetMeta", [this] (const juce::var& v)
+                {
+                    proc.setPresetMeta (v.toString());
                 })
                 .withEventListener ("openPresetFolder", [this] (const juce::var&)
                 {
@@ -168,8 +186,18 @@ void LucidVocoderEditor::emitPresetFiles()
     web.emitEventIfBrowserIsVisible ("presetFiles", juce::var (list));
 }
 
+void LucidVocoderEditor::guardKeyboardFocus()
+{
+    /* 诊断钩子已撤掉：这里保留接口调用但不做任何焦点抢占，
+       避免 WKWebView 初始化/加载期被反复改 firstResponder。 */
+    lattisuSetWantKeys (wantKeys.load());
+}
+
 void LucidVocoderEditor::timerCallback()
 {
+    /* 焦点守门放在最前：即使 meter 无数据也不能跳过 */
+    guardKeyboardFocus();
+
     if (! web.isVisible())
         return;
 

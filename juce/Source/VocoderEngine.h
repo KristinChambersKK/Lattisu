@@ -85,6 +85,11 @@ public:
     void setCarrierInput (int src);      // Source：外源走哪一路
     void setResynthMode (int mode);      // Resynth
     void setCarrierEnhance (bool on);
+    /* 同源精简：仅「载波 Internal + 调制 Internal + 滤波组」三样同时成立才生效。
+       STFT 下不生效（那边的精简退化成干声，不提供）；状态照样存盘，切回来还在。
+       旁路电平锚定、Enhance 校准、共振峰搬移三层，保留逐带归一这个电平骨架。
+       默认关，老工程升级声音不变。 */
+    void setLean (bool on);
     void setCarrierFilter (float hpHz, float lpHz);  // 载波低切 / 高切
     void setCarrierTrimDb (float db);                // 载波电平
     void setCarrierTiltDb (float db);                // 载波 Tilt（纯 EQ）
@@ -136,6 +141,7 @@ public:
     void setUnvoicedSpeed (float spd01);          // 0 快 … 1 慢
     void setUnvoicedSens (float s01);
     void setUnvoicedDepth (float d01);
+    void setUnvoicedSource (int src);           // 0 = Noise（默认）, 1 = Mod（原调制声）
 
     void setLfoOn (bool);
     void setLfoShape (int shape);       // LfoShape
@@ -387,6 +393,7 @@ private:
     float lfoPhase = 0.0f;
 
     juce::Random rng;
+    juce::Random nzRng;   /* 清音白噪专用：不干扰载波/调制噪声的随机序列 */
 
     /* 调制路径滤波（低切 / 高切），每通道一组 */
     juce::dsp::StateVariableTPTFilter<float> modHP[2], modLP[2];
@@ -419,6 +426,12 @@ private:
        低频永远留给声码器 —— 否则一拉 Unvoiced 整条人声就变干 */
     juce::dsp::StateVariableTPTFilter<float> unvHP[2];
     float unvHpHz = 1200.0f;
+
+    /* 清音替换源选择：Noise（白噪，默认）或 Mod（原来的调制声）。
+       白噪走独立的高通 + 电平匹配，和调制源各算各的 RMS；
+       切换时对源和增益一起做平滑 mix，避免爆响与咔哒。 */
+    std::atomic<int> unvSrc { 0 };
+    juce::dsp::StateVariableTPTFilter<float> unvNzHP[2];
 
     std::atomic<float> bandGainDb[kMaxBands];
     std::atomic<int>   bandCount { 20 };
@@ -477,11 +490,17 @@ private:
     /* 音频线程内部状态（非原子） */
     float bandKCur = 0.0f;        /* 当前带宽系数，0 阶梯 … 1 线性 */
     float unvDetect = 0.0f;       /* 清音置信 0…1 */
-    float unvMatch = 1.0f;        /* 直通量与湿声的电平匹配 */
+    float unvMatch = 1.0f;        /* 调制源直通量与湿声的电平匹配 */
+    float unvNzMatch = 1.0f;      /* 白噪直通量与湿声的电平匹配（独立于调制源） */
+    float unvSrcMix = 0.0f;       /* 源切换平滑：0 = Mod, 1 = Noise */
     /* 全局湿声电平锚定：把湿声对齐到调制输入的 0～−1.5 dB（取中点 −0.75 dB）。
        只在 hop 边界慢速更新，切任何模式 / 引擎 / 档位响度都落在同一区间。 */
     float levelAnchorG = 1.0f;
+    /* 同源精简：0=完整流程，1=全旁路。切换时按块平滑，避免按开关那一下跳电平。 */
+    float leanMix = 0.0f;
     float vintLp[2] { 0.0f, 0.0f };   /* 复古档的高频柔化状态 */
+
+    std::atomic<bool>  lean { false };          /* 同源精简开关（判定在 process 里做）*/
 
     std::atomic<bool>  lfoOn { false }, lfoFrozen { false }, lfoAlign { false };
     std::atomic<int>   lfoShape { Sin };

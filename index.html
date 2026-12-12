@@ -45,6 +45,7 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#9a9ca1;margin:0 0 
   font-style:normal;color:#64676d;letter-spacing:.02em;
   margin-left:7px;transform:translateY(-6px)}
 .presetbar{position:absolute;left:50%;transform:translateX(-50%);
+  z-index:2;
   display:flex;align-items:center;height:23px;padding:0 1px 0 9px;
   box-sizing:border-box;border-radius:6px;
   background:rgba(22,22,25,.58);
@@ -109,7 +110,7 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#9a9ca1;margin:0 0 
 .tb-right{display:flex;align-items:center;gap:2px;flex:0 0 auto;margin-left:auto}
 .tbtn{font:500 10.5px/1 -apple-system,'SF Pro Display',sans-serif;
   letter-spacing:.10em;color:#7c7f85;background:transparent;border:0;
-  border-radius:7px;padding:6px 9px;cursor:pointer;transition:color .12s,background .12s}
+  border-radius:7px;padding:6px 3px;cursor:pointer;transition:color .12s,background .12s}
 .tbtn:hover{color:#e4e6e9;background:rgba(255,255,255,.055)}
 .tbtn.on{color:#f2f3f5;background:rgba(var(--c),.16);
   box-shadow:inset 0 0 0 .5px rgba(var(--c),.30)}
@@ -266,6 +267,62 @@ body.frozen .mtx:before{background:rgba(var(--c),.34)}
   color:#9a9ca1;letter-spacing:.04em;transition:.12s}
 .dd button:hover{background:rgba(255,255,255,.07);color:#f0f1f3}
 .dd button.on{background:rgba(var(--c),.18);color:#f6f7f9}
+
+/* ── 预设菜单：搜索框 + 可滚动的文件夹树 + 固定底栏 ── */
+.dd.presetmode{width:244px;padding:0;display:flex;flex-direction:column;overflow:hidden;
+  background:rgba(19,19,22,.92);
+  -webkit-backdrop-filter:blur(28px) saturate(.72);
+  backdrop-filter:blur(28px) saturate(.72)}
+.ddsearch{flex:0 0 auto;padding:6px 6px 5px;border-bottom:.5px solid rgba(255,255,255,.08)}
+.ddsearch input{width:100%;height:22px;box-sizing:border-box;padding:0 8px;
+  border:.5px solid rgba(255,255,255,.13);border-radius:5px;
+  background:rgba(255,255,255,.05);color:#d9dbdf;outline:none;
+  font:500 10.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em}
+.ddsearch input::placeholder{color:#5c5f65}
+.ddsearch input:focus{border-color:rgba(var(--c),.46);background:rgba(var(--c),.085)}
+.ddbody{flex:1 1 auto;min-height:0;
+  max-height:min(330px, 46vh);overflow-y:auto;
+  overscroll-behavior:contain;padding:3px 0 2px}
+.ddbody::-webkit-scrollbar{width:7px}
+.ddbody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);
+  border-radius:4px;border:2px solid transparent;background-clip:padding-box}
+.ddbody::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.26);
+  border-radius:4px;border:2px solid transparent;background-clip:padding-box}
+.ddbody::-webkit-scrollbar-track{background:transparent}
+.ddfoot{flex:0 0 auto;border-top:.5px solid rgba(255,255,255,.09);
+  padding:3px 4px 4px;display:flex;flex-wrap:wrap}
+.ddfoot .ddact{flex:1 1 46%;width:auto;font:500 9.5px/1 -apple-system,sans-serif;
+  letter-spacing:.02em;padding:6px 6px;text-align:center;color:#84878d}
+.ddfoot .ddact:hover{color:#eef0f3}
+.ddfoot .ddact.wide{flex-basis:100%}
+
+/* 文件夹行：一行粗体小字 + 箭头 + 计数 + hover 出现的管理按钮 */
+.ddfold{display:flex;align-items:center;gap:5px;padding:5px 6px;border-radius:5px;
+  cursor:pointer;user-select:none;color:#93969c;
+  font:600 9px/1 -apple-system,sans-serif;letter-spacing:.09em;text-transform:uppercase;
+  transition:color .12s,background .12s}
+.ddfold:hover{background:rgba(255,255,255,.055);color:#d0d3d8}
+.ddfold.cur{background:rgba(var(--c),.15);color:#eef0f3}
+.ddfold.cur .arw,.ddfold.cur .ct{color:rgba(var(--c),.9)}
+.ddfold .arw{flex:0 0 auto;width:9px;height:9px;display:flex;align-items:center;
+  justify-content:center;color:#6e7178;transition:transform .15s ease}
+.ddfold.closed .arw{transform:rotate(-90deg)}
+.ddfold .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddfold .ct{flex:0 0 auto;font-weight:500;letter-spacing:.04em;color:#575a60}
+.ddfold .fx{flex:0 0 auto;width:14px;height:14px;display:none;align-items:center;
+  justify-content:center;border-radius:3px;color:#6c6f75;cursor:pointer}
+.ddfold:hover .fx{display:flex}
+.ddfold .fx:hover{color:#f2f3f5;background:rgba(255,255,255,.13)}
+.ddfold .fx svg{display:block;width:8px;height:8px}
+.ddbody .ddrow{margin:0 4px}
+/* 行本身已有 hover / 选中底色，按钮再套一层 .dd button:hover 就成了两层叠亮。
+   预设菜单里只让行亮，按钮保持透明。 */
+.dd.presetmode .ddrow button:hover{background:transparent}
+.dd.presetmode .ddrow.on:hover{background:rgba(var(--c),.16)}
+.ddrow .ddtag{flex:0 0 auto;font:600 7px/1 -apple-system,sans-serif;letter-spacing:.1em;
+  color:#5d6067;padding-right:1px}
+.ddnone{padding:14px 10px;text-align:center;color:#5d6067;
+  font:500 10px/1.5 -apple-system,sans-serif;letter-spacing:.04em}
 .base{position:absolute;left:26px;right:26px;bottom:16px;height:1px;
   background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.12) 16%,rgba(255,255,255,.12) 84%,rgba(255,255,255,0) 100%)}
 
@@ -366,7 +423,7 @@ body.frozen .mtx:before{background:rgba(var(--c),.34)}
   font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:right}
 .lvlin s{text-decoration:none;font-size:9px;color:#8b8d93}
 
-.unvpop{position:fixed;z-index:60;box-sizing:border-box;width:252px;padding:11px 12px 12px;
+.unvpop{position:fixed;z-index:60;box-sizing:border-box;width:290px;padding:11px 12px 12px;
   background:rgba(22,22,25,.44);
   -webkit-backdrop-filter:blur(16px) saturate(.55);
   backdrop-filter:blur(16px) saturate(.55);
@@ -379,6 +436,20 @@ body.frozen .mtx:before{background:rgba(var(--c),.34)}
   letter-spacing:.02em;text-align:center}
 .unvpop h4{margin:0 0 10px;font-size:9px;font-weight:500;letter-spacing:.16em;
   color:#7c7f85}
+/* 清音替换源二选一 */
+.uvsrcrow{margin:0 0 12px;padding-bottom:11px;
+  border-bottom:.5px solid rgba(255,255,255,.10)}
+.uvsrcbtns{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.uvsrcb{display:flex;align-items:center;justify-content:center;gap:6px;
+  height:30px;padding:0;box-sizing:border-box;cursor:pointer;
+  border:.5px solid rgba(255,255,255,.13);border-radius:7px;
+  background:rgba(255,255,255,.03);color:#8b8d93;
+  font-family:inherit;font-size:9px;letter-spacing:.10em;
+  transition:color .14s,border-color .14s,background .14s}
+.uvsrcb svg{display:block;flex:none}
+.uvsrcb:hover{color:#e4e6e9;border-color:rgba(255,255,255,.30)}
+.uvsrcb.on{color:rgb(var(--c));border-color:rgba(var(--c),.55);
+  background:rgba(var(--c),.10)}
 .krow{display:grid;grid-template-columns:repeat(3,1fr)}
 .kcol{display:flex;flex-direction:column;align-items:center}
 .klab{font-size:8.5px;color:#7c7f85;letter-spacing:.05em;text-align:center;
@@ -442,6 +513,14 @@ body.frozen .mtx:before{background:rgba(var(--c),.34)}
   color:#7c7f85;cursor:pointer;padding:0;transition:.12s}
 .ic:hover{color:#e4e6e9;border-color:rgba(255,255,255,.24)}
 .ic.on{color:#0F0F11;background:#e6e7ea;border-color:#e6e7ea}
+
+/* 独立监听：两条面对面的主题色光带沿模块边框巡航，柔和渐变 + 缓慢明暗 */
+.sfSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;display:none;overflow:visible}
+.mod.solod>.sfSvg,.stage.solod>.sfSvg{display:block}
+.sfBase{fill:none;stroke:rgba(var(--c),.15);stroke-width:1}
+.sfL{fill:none;stroke:rgb(var(--c));stroke-linecap:round}
+
+
 .ic svg{display:block;width:15px;height:15px}
 .sel i svg{display:block;width:11px;height:11px;opacity:.72}
 .unvchev svg{display:block;width:11px;height:11px}
@@ -453,6 +532,63 @@ body.frozen .mtx:before{background:rgba(var(--c),.34)}
   height:170px;padding:0 8px}
 .vl{width:1px;margin:12px 0;
   background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0))}
+.vl-lean{position:relative;overflow:visible;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0))}
+.leanSw{display:none;position:absolute;left:50%;top:36px;
+  transform:translate(-50%,-50%);z-index:4;
+  width:19px;height:19px;padding:0;box-sizing:border-box;
+  align-items:center;justify-content:center;
+  border-radius:50%;cursor:pointer;
+  background:#1c1d20;border:.5px solid rgba(255,255,255,.16);
+  color:#8b8d93;transition:color .14s,border-color .14s,background .14s}
+.leanSw svg{display:block;width:12px;height:12px}
+.leanSw .lk-stem,.leanSw .lk-n1,.leanSw .lk-n2,
+.leanSw .lk-arc{transform-box:fill-box;transform-origin:center}
+.leanSw .lk-arc{stroke-dasharray:15;stroke-dashoffset:0}
+.leanSw:hover{color:#e4e6e9;border-color:rgba(255,255,255,.34)}
+.leanSw.on{color:rgb(var(--c));border-color:rgba(var(--c),.55);
+  background:rgba(var(--c),.10)}
+/* 改装：节点旋出→弧线抽离→主干错位，顿一下换件，再依次扣回 */
+.leanSw.pop .lk-n1{animation:lkNodeA .9s steps(5,end)}
+.leanSw.pop .lk-n2{animation:lkNodeB .9s steps(5,end)}
+.leanSw.pop .lk-arc{animation:lkArc .9s steps(10,end)}
+.leanSw.pop .lk-stem{animation:lkStem .9s steps(5,end)}
+@keyframes lkNodeA{
+  0%{transform:translate(0,0) scale(1)}
+  22%{transform:translate(3px,-3px) scale(.35) rotate(90deg)}
+  48%{transform:translate(3px,-3px) scale(.35) rotate(180deg)}
+  74%{transform:translate(-.5px,.5px) scale(1.18)}
+  100%{transform:translate(0,0) scale(1)}}
+@keyframes lkNodeB{
+  0%{transform:translate(0,0) scale(1)}
+  22%{transform:translate(-3px,3px) scale(.35) rotate(-90deg)}
+  48%{transform:translate(-3px,3px) scale(.35) rotate(-180deg)}
+  74%{transform:translate(.5px,-.5px) scale(1.18)}
+  100%{transform:translate(0,0) scale(1)}}
+@keyframes lkArc{
+  0%{stroke-dashoffset:0;opacity:1}
+  22%{stroke-dashoffset:15;opacity:.4}
+  48%{stroke-dashoffset:15;opacity:.4}
+  100%{stroke-dashoffset:0;opacity:1}}
+@keyframes lkStem{
+  0%{transform:translateX(0)}
+  22%{transform:translateX(-2.5px)}
+  48%{transform:translateX(-2.5px)}
+  74%{transform:translateX(.5px)}
+  100%{transform:translateX(0)}}
+.leanSw::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 9px);
+  transform:translateX(-50%) translateY(3px);width:max-content;max-width:230px;
+  padding:11px 12px 12px;border-radius:11px;box-sizing:border-box;white-space:pre-line;
+  background:rgba(22,22,25,.44);
+  -webkit-backdrop-filter:blur(16px) saturate(.55);
+  backdrop-filter:blur(16px) saturate(.55);
+  border:.5px solid rgba(255,255,255,.14);
+  box-shadow:0 24px 56px rgba(0,0,0,.45);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:#a8abb1;font-size:10px;line-height:1.6;letter-spacing:.08em;
+  text-align:left;pointer-events:none;z-index:20;
+  opacity:0;transition:opacity .14s,transform .14s}
+.leanSw:hover::after{opacity:1;transform:translateX(-50%) translateY(0)}
 .mod{padding:13px 13px 12px;display:flex;flex-direction:column;
   min-height:0;overflow:hidden;position:relative}
 .mod-ic{position:absolute;top:10px;right:10px;opacity:.42}
@@ -509,12 +645,12 @@ body.frozen .mtx:before{background:rgba(var(--c),.34)}
   border-radius:11px;box-shadow:0 24px 56px rgba(0,0,0,.45);
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
   opacity:0;pointer-events:none}
-.chrpop.on{opacity:1;pointer-events:auto;animation:lvlBox .28s ease both}
-.chrpop.on>.chrhead{animation:lvlItem .34s ease both;animation-delay:.02s}
-.chrpop.on .chrpresets{animation:lvlItem .34s ease both;animation-delay:.07s}
-.chrpop.on .chrrow:nth-child(2){animation:lvlItem .34s ease both;animation-delay:.11s}
-.chrpop.on .chrrow:nth-child(3){animation:lvlItem .34s ease both;animation-delay:.15s}
-.chrpop.on .chrrow:nth-child(4){animation:lvlItem .34s ease both;animation-delay:.19s}
+.chrpop.on{opacity:1;pointer-events:auto;animation:lvlBox .22s ease both}
+.chrpop.on>.chrhead{animation:lvlItem .26s ease both;animation-delay:0.015s}
+.chrpop.on .chrpresets{animation:lvlItem .26s ease both;animation-delay:0.053s}
+.chrpop.on .chrrow:nth-child(2){animation:lvlItem .26s ease both;animation-delay:0.083s}
+.chrpop.on .chrrow:nth-child(3){animation:lvlItem .26s ease both;animation-delay:0.112s}
+.chrpop.on .chrrow:nth-child(4){animation:lvlItem .26s ease both;animation-delay:0.143s}
 .chrhead{height:34px;display:flex;align-items:center;justify-content:space-between;
   padding:0 13px;border-bottom:.5px solid rgba(255,255,255,.09)}
 .chrhead span{font:500 10px/1 -apple-system,sans-serif;letter-spacing:.15em;color:#d8dade}
@@ -676,6 +812,7 @@ html.embed .stage{flex:1 1 auto;min-height:190px;height:auto}
 #engBtn:hover{background:transparent}
 #engCv{width:104px;height:18px;filter:url(#liqFilter);display:block;margin:0 auto;position:relative;z-index:1}
 #engCv.pix{image-rendering:pixelated;image-rendering:crisp-edges}
+#abBtn{transform:translateX(-6px)}
 /* 蒙光：从中心往外散的两团极淡柔光，弱扭曲 + 模糊 + 不硬裁 */
 #engBtn .halo{position:absolute;left:-10px;right:-10px;top:-8px;bottom:-8px;
   opacity:0;pointer-events:none;z-index:0;filter:url(#haloWarp) blur(9px)}
@@ -697,20 +834,46 @@ html.embed .stage{flex:1 1 auto;min-height:190px;height:auto}
 /* Level Lines 展开 */
 @keyframes lvlBox{0%{opacity:0;transform:scale(.965)}100%{opacity:1;transform:scale(1)}}
 @keyframes lvlItem{0%{opacity:0;transform:translateY(-7px)}100%{opacity:1;transform:translateY(0)}}
-.lvlpop.open{animation:lvlBox .28s ease both}
+.lvlpop.open{animation:lvlBox .22s ease both}
 .lvlpop.open>.lpr,.lvlpop.open>.lvt,.lvlpop.open>.lvtrack,
-.lvlpop.open>.lvs,.lvlpop.open>.lpg{animation:lvlItem .34s ease both}
-.lvlpop.open>.lpr{animation-delay:.02s}
-.lvlpop.open>.lvt{animation-delay:.07s}
-.lvlpop.open>.lvtrack{animation-delay:.11s}
-.lvlpop.open>.lvs{animation-delay:.15s}
-.lvlpop.open>.lpg{animation-delay:.19s}
+.lvlpop.open>.lvs,.lvlpop.open>.lpg{animation:lvlItem .26s ease both}
+.lvlpop.open>.lpr{animation-delay:0.015s}
+.lvlpop.open>.lvt{animation-delay:0.053s}
+.lvlpop.open>.lvtrack{animation-delay:0.083s}
+.lvlpop.open>.lvs{animation-delay:0.112s}
+.lvlpop.open>.lpg{animation-delay:0.143s}
+
+/* 通用浮层淡入：与 level settings 同一套 lvlBox/lvlItem。
+   动态 append 的浮层（unvpop/gatepop/lvlin）在 append 瞬间就播；
+   静态 on/off 浮层（savepop/stgpop/dd/stgtip）在 .on 时播。 */
+.fxpop{animation:lvlBox .22s ease both}
+.fxpop>*{animation:lvlItem .26s ease both}
+.fxpop>*:nth-child(1){animation-delay:0.015s}
+.fxpop>*:nth-child(2){animation-delay:0.053s}
+.fxpop>*:nth-child(3){animation-delay:0.083s}
+.fxpop>*:nth-child(4){animation-delay:0.112s}
+.fxpop>*:nth-child(5){animation-delay:0.143s}
+.fxpop>*:nth-child(6){animation-delay:0.173s}
+/* stgpop 定位靠 translate(-50%,-50%)，单列 keyframe 保留位移再缩放 */
+@keyframes fxBoxCenter{0%{opacity:0;transform:translate(-50%,-50%) scale(.965)}
+                       100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.fxpop.fxcenter{animation:fxBoxCenter .28s ease both}
+/* settings 面板的子元素只淡入、不位移：
+   lvlItem 的 translateY(-7px) 会带动 .stgbody 整体，把 ALGORITHM/algoViz 挪位。 */
+@keyframes fxItemFade{0%{opacity:0}100%{opacity:1}}
+.fxpop.fxcenter>*{animation:fxItemFade .26s ease both}
+.fxpop.fxcenter>*:nth-child(1){animation-delay:0.015s}
+.fxpop.fxcenter>*:nth-child(2){animation-delay:0.053s}
+.fxpop.fxcenter>*:nth-child(3){animation-delay:0.083s}
+.fxpop.fxcenter>*:nth-child(4){animation-delay:0.112s}
+.fxpop.fxcenter>*:nth-child(5){animation-delay:0.143s}
+.fxpop.fxcenter>*:nth-child(6){animation-delay:0.173s}
 /* 分布算法切换 fade in */
 @keyframes waveFade{0%{opacity:.12}100%{opacity:1}}
 canvas.wave.fadein{animation:waveFade .4s ease}
 /* 撤销 / 重做 */
 .tbhist{display:inline-flex;align-items:center;justify-content:center;
-  width:24px;padding:6px 0;color:#7c7f85;border:0;border-radius:0;
+  width:20px;padding:6px 0;color:#7c7f85;border:0;border-radius:0;
   background:transparent;-webkit-appearance:none;appearance:none}
 .tbhist:hover{color:#e4e6e9}
 .tbhist svg{display:block;transition:transform .2s ease}
@@ -826,7 +989,7 @@ canvas.wave.fadein{animation:waveFade .4s ease}
           </g>
           <circle class="wm-dot" cx="37.65" cy="4.7" r="1.4"/>
         </svg>
-        <em class="tbver">0.99 Alpha</em>
+        <em class="tbver">0.99 Beta</em>
       </span>
       <div class="presetbar" id="presetBar">
         <span class="pblab">PRESET</span>
@@ -836,7 +999,7 @@ canvas.wave.fadein{animation:waveFade .4s ease}
       <div class="savepop" id="savePop">
         <p>SAVE PRESET</p>
         <input id="saveName" type="text" maxlength="24" spellcheck="false" placeholder="Preset name">
-        <select id="saveFolder" class="sel" aria-label="文件夹"></select>
+        <select id="saveFolder" class="sel" aria-label="Folder"></select>
         <div class="saverow">
           <button id="saveCancel">Cancel</button>
           <button id="saveOk" class="pri">Save</button>
@@ -854,7 +1017,7 @@ canvas.wave.fadein{animation:waveFade .4s ease}
 
     <div class="stgmask" id="stgMask"></div>
     <div class="stgpop" id="stgPop">
-      <div class="stghead"><span>Settings</span><button id="stgClose" aria-label="关闭"></button></div>
+      <div class="stghead"><span>Settings</span><button id="stgClose" aria-label="Close"></button></div>
       <div class="stgbody" id="stgBody">
         <div class="stgbrand">
           <div class="sgnames">
@@ -862,7 +1025,7 @@ canvas.wave.fadein{animation:waveFade .4s ease}
             <div class="pd" id="sgWord"></div>
           </div>
           <div class="sgbio">
-            <div class="sgver">0.99 Alpha</div>
+            <div class="sgver">0.99 Beta</div>
             <p class="sgbiotx">Lattisu is a digital vocoder with several algorithms.</p>
           </div>
         </div>
@@ -887,7 +1050,7 @@ canvas.wave.fadein{animation:waveFade .4s ease}
     </div>
     <div class="gl" id="g0"></div>
 
-    <div class="stage" id="stage">
+    <div class="stage" id="stage"><svg class="sfSvg" preserveAspectRatio="none"><rect class="sfBase"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfBase"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/></svg>
       <div class="glowlayer" id="glow"></div>
       <canvas class="wave" id="cv"></canvas>
       <button class="stgmenu" id="lvlMenu"><i></i><i></i><i></i></button>
@@ -952,7 +1115,7 @@ canvas.wave.fadein{animation:waveFade .4s ease}
 
     <div class="mods">
 
-      <div class="mod" id="carMod">
+      <div class="mod" id="carMod"><svg class="sfSvg" preserveAspectRatio="none"><rect class="sfBase"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfBase"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/></svg>
         <div class="hd">
           <p class="mtitle">Carrier</p>
           <button class="ic mod-ic" id="soloCar" data-ic="spk"></button>
@@ -1038,9 +1201,9 @@ canvas.wave.fadein{animation:waveFade .4s ease}
         </div>
       </div>
 
-      <div class="vl"></div>
+      <div class="vl vl-lean" id="leanSep"><button class="leanSw" id="leanSw" data-tip="Full path · click to switch to lean&#10;Robotic, more formant color"></button></div>
 
-      <div class="mod" id="modBlock">
+      <div class="mod" id="modBlock"><svg class="sfSvg" preserveAspectRatio="none"><rect class="sfBase"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfBase"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/><rect class="sfL"/></svg>
         <div class="hd">
           <p class="mtitle">Modulation</p>
           <button class="ic mod-ic" id="soloMod" data-ic="spk"></button>
@@ -1150,7 +1313,7 @@ var Y_ZERO = L_TOP + (0 - DB_TOP) * (L_BOT - L_TOP) / (DB_BOT - DB_TOP);
 
 var ENGINE = 'band';
 var BAND_N = 20, FFT_N = 1024;
-var BAND_CHOICES = [4, 8, 12, 16, 20, 24, 28, 32, 40, 80];
+var BAND_CHOICES = [4, 8, 12, 16, 20, 24, 32, 40, 80, 100];
 var FFT_CHOICES  = [256, 512, 1024, 2048, 4096, 128];
 var NB = BAND_N;
 
@@ -1161,8 +1324,7 @@ var cvEl    = document.getElementById('cv');
 var ctx     = cvEl.getContext('2d');
 var off     = document.createElement('canvas');
 var offc    = off.getContext('2d');
-var tmpA    = document.createElement('canvas');
-var tmpAc   = tmpA.getContext('2d');
+var glowBufs = {};
 
 var W = 0, H = 0, dpr = 1;
 var heights = new Float32Array(NB);
@@ -1334,17 +1496,24 @@ function drawBandsLabel() {
   }
 }
 
+/* 色停点只解析一次：原来每根柱每帧都 split 两次字符串，结果完全一样。 */
+var RAINBOW_RGB = null;
 function rbBand(i, n) {
   /* 沿频率轴在 8 个色停点之间连续插值，柱条/倒映细条都取平滑渐变色 */
-  var L = RAINBOW_COLORS.length;
+  if (!RAINBOW_RGB) {
+    RAINBOW_RGB = RAINBOW_COLORS.map(function (s) {
+      var p = s.split(',');
+      return [+p[0], +p[1], +p[2]];
+    });
+  }
+  var L = RAINBOW_RGB.length;
   var f = n <= 1 ? 0 : i * (L - 1) / (n - 1);
   var k = Math.min(L - 2, Math.floor(f));
   var t = f - k;
-  var a = RAINBOW_COLORS[k].split(',');
-  var b = RAINBOW_COLORS[k + 1].split(',');
-  return Math.round(+a[0] + (+b[0] - +a[0]) * t) + ',' +
-         Math.round(+a[1] + (+b[1] - +a[1]) * t) + ',' +
-         Math.round(+a[2] + (+b[2] - +a[2]) * t);
+  var a = RAINBOW_RGB[k], b = RAINBOW_RGB[k + 1];
+  return Math.round(a[0] + (b[0] - a[0]) * t) + ',' +
+         Math.round(a[1] + (b[1] - a[1]) * t) + ',' +
+         Math.round(a[2] + (b[2] - a[2]) * t);
 }
 function rbTint(s) {
   var p = s.split(',');
@@ -1451,14 +1620,25 @@ function paintBars(c, isBins) {
   }
 }
 
+/* 每帧两次 glow，div 16 和 6 各用一张固定缓冲。
+   以前共用 tmpA，每次进来都赋 width/height —— 浏览器会立刻清空并重新分配位图，
+   哪怕数值跟上一帧一模一样。现在按 div 缓存，只有画布尺寸真的变了才重设。 */
 function glow(dst, alpha, div) {
   var tw = Math.max(2, Math.round(W / div));
   var th = Math.max(2, Math.round(H / div));
-  tmpA.width = tw; tmpA.height = th;
-  tmpAc.clearRect(0, 0, tw, th);
-  tmpAc.drawImage(off, 0, 0, tw, th);
+  var b = glowBufs[div];
+  if (!b) {
+    var cv = document.createElement('canvas');
+    b = glowBufs[div] = { cv: cv, cx: cv.getContext('2d'), w: 0, h: 0 };
+  }
+  if (b.w !== tw || b.h !== th) {
+    b.cv.width = tw; b.cv.height = th;
+    b.w = tw; b.h = th;
+  }
+  b.cx.clearRect(0, 0, tw, th);
+  b.cx.drawImage(off, 0, 0, tw, th);
   dst.globalAlpha = alpha;
-  dst.drawImage(tmpA, 0, 0, tw, th, 0, 0, W, H);
+  dst.drawImage(b.cv, 0, 0, tw, th, 0, 0, W, H);
 }
 
 function paintLvt() {
@@ -1537,10 +1717,12 @@ function gateY(fc) {
   return H - Math.pow(t, 1.35) * LIM0 * PH;
 }
 
+var gateYs = new Float32Array(0);
 function paintGate() {
   if (GATE <= -89.5) return;
   var n = NB, colW = W / n, i;
-  var ys = new Float32Array(n + 1);
+  if (gateYs.length !== n + 1) gateYs = new Float32Array(n + 1);
+  var ys = gateYs;
   for (i = 0; i <= n; i++) {
     var u = n > 1 ? Math.min(1, i / n) : 0;
     ys[i] = gateY(bandFreq(u));
@@ -1762,7 +1944,7 @@ function closeNumInput() { if (numIn) { numIn.remove(); numIn = null; numCfg = n
 function openNumInput(o, cx, cy) {
   closeNumInput();
   var box = document.createElement('div');
-  box.className = 'lvlin';
+  box.className = 'lvlin fxpop';
   box.innerHTML = '<input type="text" spellcheck="false"><s>' + (o.unit || '') + '</s>';
   document.body.appendChild(box);
   var inp = box.querySelector('input');
@@ -1801,7 +1983,7 @@ function bindNumEdit(id, o) {
 function openLvlInput(a, b, cx, cy) {
   closeLvlInput();
   var box = document.createElement('div');
-  box.className = 'lvlin';
+  box.className = 'lvlin fxpop';
   box.innerHTML = '<input type="text" spellcheck="false"><s>dB</s>';
   document.body.appendChild(box);
   var inp = box.querySelector('input');
@@ -1888,11 +2070,11 @@ function applyLD(i, v) {
 }
 
 var SHAPES = [
-  ['sin', '正弦', 'M1 6C3.4 .6 6.6 .6 9 6S14.6 11.4 17 6S21.6 .6 23 6'],
-  ['tri', '三角', 'M1 9L6 3L11 9L16 3L21 9'],
-  ['saw', '锯齿', 'M1 9L9 3L9 9L17 3L17 9L23 3'],
-  ['sqr', '方波', 'M1 9L1 3L6 3L6 9L11 9L11 3L16 3L16 9L21 9'],
-  ['snh', '采样保持', 'M1 8L4 8L4 4L8 4L8 7L12 7L12 3L16 3L16 6L20 6L20 9L23 9']
+  ['sin', 'Sine', 'M1 6C3.4 .6 6.6 .6 9 6S14.6 11.4 17 6S21.6 .6 23 6'],
+  ['tri', 'Triangle', 'M1 9L6 3L11 9L16 3L21 9'],
+  ['saw', 'Saw', 'M1 9L9 3L9 9L17 3L17 9L23 3'],
+  ['sqr', 'Square', 'M1 9L1 3L6 3L6 9L11 9L11 3L16 3L16 9L21 9'],
+  ['snh', 'S & H', 'M1 8L4 8L4 4L8 4L8 7L12 7L12 3L16 3L16 6L20 6L20 9L23 9']
 ];
 
 var BPM = 120;
@@ -2193,6 +2375,7 @@ function openLvlPanel(cx, cy) {
       if (o.locked && o.locked()) return;
       el.readOnly = false;
       el.focus(); el.select();
+      lattisuFocusSignal('grabFocus');
     });
     el.addEventListener('input', function () {
       if (el.readOnly || !o.raw) return;
@@ -2345,6 +2528,26 @@ rafId = requestAnimationFrame(frame);
 var IC = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
   ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 
+/* 清音源图标：Asterisk = Noise（白噪），实心挖空网格 Mic = Mod（原调制声） */
+var UNV_NZ_IC = '<svg ' + IC + ' width="14" height="14">' +
+  '<line x1="12" y1="4" x2="12" y2="20"/>' +
+  '<line x1="5.07" y1="8" x2="18.93" y2="16"/>' +
+  '<line x1="5.07" y1="16" x2="18.93" y2="8"/></svg>';
+var UNV_MIC_IC = '<svg ' + IC + ' width="14" height="14">' +
+  '<rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/>' +
+  '<line x1="9" y1="7" x2="15" y2="7" stroke="#15161a" stroke-width="1.4"/>' +
+  '<line x1="9" y1="11" x2="15" y2="11" stroke="#15161a" stroke-width="1.4"/>' +
+  '<path d="M5.5 11v1.5a6.5 6.5 0 0 0 13 0V11"/>' +
+  '<line x1="12" y1="19" x2="12" y2="22"/>' +
+  '<line x1="9" y1="22" x2="15" y2="22"/></svg>';
+
+var LEAN_IC = '<svg ' + IC + ' width="12" height="12">' +
+  '<line class="lk-stem" x1="6" y1="3" x2="6" y2="15"/>' +
+  '<circle class="lk-n1" cx="18" cy="6" r="3"/>' +
+  '<circle class="lk-n2" cx="6" cy="18" r="3"/>' +
+  '<path class="lk-arc" d="M18 9A9 9 0 0 1 9 18"/></svg>';
+document.getElementById('leanSw').innerHTML = LEAN_IC;
+
 var SPK = '<svg ' + IC + ' width="16" height="16">' +
   '<path d="M4 9h4l5-4.5v15L8 15H4z"/>' +
   '<path d="M15.57 8.94a4 4 0 0 1 0 6.12"/>' +
@@ -2456,11 +2659,15 @@ var dd = document.createElement('div');
 dd.className = 'dd';
 innerEl.appendChild(dd);
 
-function closeDD() { dd.classList.remove('on'); dd._anchor = null;
-  document.getElementById('presetBar').classList.remove('open'); }
+function closeDD() {
+  if (dd.classList.contains('presetmode')) MENU_QUERY = '';
+  dd.className = 'dd'; dd._anchor = null;
+  document.getElementById('presetBar').classList.remove('open');
+}
 function openDD(anchor, items, cur, cb, opt) {
   /* 同一个锚点再点一次 → 收回；点别的锚点则直接换过去 */
   if (dd.classList.contains('on') && dd._anchor === anchor) { closeDD(); return; }
+  dd.className = 'dd';
   dd._anchor = anchor;
   dd.innerHTML = '';
   items.forEach(function (v) {
@@ -2475,6 +2682,7 @@ function openDD(anchor, items, cur, cb, opt) {
     dd.appendChild(b);
   });
   dd.classList.add('on');
+  dd.classList.add('fxpop');
   var ar = anchor.getBoundingClientRect();
   var ir = innerEl.getBoundingClientRect();
   var up  = !!(opt && opt.up);
@@ -2485,8 +2693,10 @@ function openDD(anchor, items, cur, cb, opt) {
     : (ar.bottom - ir.top + gap) + 'px';
   dd.style.minWidth = Math.max(82, Math.round(ar.width)) + 'px';
 }
-document.addEventListener('click', function () {
-  if (dd.classList.contains('on')) closeDD();
+document.addEventListener('click', function (e) {
+  if (!dd.classList.contains('on')) return;
+  if (dd.contains(e.target)) return;   /* 菜单内部的点击（搜索框、滚动条）不关 */
+  closeDD();
 });
 
 var bandsCell = document.getElementById('bandsCell');
@@ -2498,7 +2708,7 @@ bandsCell.addEventListener('click', function (e) {
       setCount(v / 2);
     }, { up: true, gap: 0 });
   } else {
-    openDD(bandsCell, [4, 8, 12, 16, 20, 24, 28, 32, 40, 80], BAND_N, function (v) {
+    openDD(bandsCell, [4, 8, 12, 16, 20, 24, 32, 40, 80, 100], BAND_N, function (v) {
       BAND_N = v;
       setCount(v);
     }, { up: true, gap: 0 });
@@ -2506,6 +2716,21 @@ bandsCell.addEventListener('click', function (e) {
 });
 
 bandsCell.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+/* 上滑/下滑快速改 bands 与 FFT size：按下拉的档位顺序逐档步进 */
+bandsCell.addEventListener('wheel', function (e) {
+  e.preventDefault();
+  var fftMode = ENGINE === 'fft';
+  var choices = fftMode ? [128, 256, 512, 1024, 2048, 4096]
+                        : [4, 8, 12, 16, 20, 24, 32, 40, 80, 100];
+  var cur = fftMode ? FFT_N : BAND_N;
+  var i = choices.indexOf(cur);
+  if (i < 0) i = 0;
+  i = Math.max(0, Math.min(choices.length - 1, i + (e.deltaY < 0 ? 1 : -1)));
+  var v = choices[i];
+  if (fftMode) { FFT_N = v; setCount(v / 2); }
+  else { BAND_N = v; setCount(v); }
+}, { passive: false });
 
 var engBtn = document.getElementById('engBtn');
 var engCv = document.getElementById('engCv'), engCtx = engCv.getContext('2d');
@@ -2602,6 +2827,8 @@ var stgPop = document.getElementById('stgPop');
 var stgMask = document.getElementById('stgMask');
 function setSettings(on) {
   stgPop.classList.toggle('on', on);
+  if (on) { stgPop.classList.remove('fxpop','fxcenter'); void stgPop.offsetWidth; stgPop.classList.add('fxpop','fxcenter'); }
+  else { stgPop.classList.remove('fxpop','fxcenter'); }
   stgMask.classList.toggle('on', on);
   if (on) {
     var wmHost = document.getElementById('sgWord');
@@ -3040,6 +3267,7 @@ var CARRIER = 'Noise', CARIN = 'Sidechain', RESYNM = 'Cross';
 var MODE = 'Internal';
 var MTILT = 0, MNCOL = 'White';
 var MHP = 80, MLP = 16000, MTRIM = 0, SOLO = 0, ENHANCE = false;
+var LEAN = false;   /* 同源精简：双边 Internal + Filter Bank 时才可用，默认关 */
 var CHP = 80, CLP = 16000, CTRIM = 0, CTILT = 0, CMIX = 100, NCOL = 'White';
 var PHASE = 0;
 var STRAN = 0, SSMOOTH = 0;
@@ -3098,6 +3326,20 @@ function fmtS0(v) {
   return (n < 0 ? '\u2212' : (n > 0 ? '+' : '')) + Math.abs(n);
 }
 
+/* 同源精简开关：只在 Filter Bank + 载波 Internal + 调制 Internal 时露出。
+   条件由前端两个下拉框决定，与后端 bothInternal 判定同源，不会误判。 */
+function drawLeanSw() {
+  var show = (ENGINE === 'band' && carEff() === 'Internal' && MODE === 'Internal');
+  var el = document.getElementById('leanSw');
+  var sep = document.getElementById('leanSep');
+  el.style.display = show ? 'flex' : 'none';
+  sep.classList.toggle('vl-lean', show);
+  el.classList.toggle('on', LEAN);
+  el.setAttribute('data-tip', LEAN
+    ? 'Lean path · click to switch to full\nCloser to dry vocal, less color'
+    : 'Full path · click to switch to lean\nRobotic, more formant color');
+}
+
 function drawCarrierUI() {
   var ce = carEff();
   var isRs    = (ce === 'Resynth');
@@ -3145,6 +3387,7 @@ function drawCarrierUI() {
 
   document.getElementById('cphaseV').textContent = String(Math.round(PHASE));
   drawKnob('cphase', PHASE / 100, false);
+  drawLeanSw();
 }
 
 function drawModUI() {
@@ -3165,6 +3408,7 @@ function drawModUI() {
   document.getElementById('mtrimV').textContent =
     (MTRIM < -0.049 ? '\u2212' : '') + Math.abs(MTRIM).toFixed(1);
   document.getElementById('mtrimB').style.height = ((MTRIM + 6) / 12 * 100).toFixed(1) + '%';
+  drawLeanSw();
 }
 
 document.getElementById('carSel').addEventListener('click', function (e) {
@@ -3194,12 +3438,27 @@ document.getElementById('enhTgl').addEventListener('click', function (e) {
   ENHANCE = !ENHANCE;
   drawCarrierUI();
 });
+document.getElementById('leanSw').addEventListener('click', function (e) {
+  e.stopPropagation();
+  LEAN = !LEAN;
+  drawLeanSw();
+  this.classList.remove('pop');
+  void this.offsetWidth;
+  this.classList.add('pop');
+});
+document.getElementById('leanSw').addEventListener('animationend', function () {
+  this.classList.remove('pop');
+});
 
 function setSolo(m) {
   SOLO = m;
   document.getElementById('soloCar').classList.toggle('on', m === 1);
   document.getElementById('soloMod').classList.toggle('on', m === 2);
   document.getElementById('soloMain').classList.toggle('on', m === 3);
+  var targets={1:'carMod',2:'modBlock',3:'stage'};
+  ['carMod','modBlock','stage'].forEach(function(id){
+    document.getElementById(id).classList.toggle('solod', targets[m]===id);
+  });
 }
 function bindSolo(id, mode) {
   var el = document.getElementById(id);
@@ -3500,7 +3759,7 @@ var setUnv = function () {};
   setUnv(0);
 })();
 
-var UNVP = { spd: 45, sens: 50, repl: 70 };
+var UNVP = { spd: 45, sens: 50, repl: 70, src: 0 };   /* src: 0 = Noise（默认）, 1 = Mod */
 var unvPop = null;
 var KN_C = 141.37, KN_ARC = 106.03;
 
@@ -3543,9 +3802,17 @@ function knobSVG(arcId) {
 function openUnvPop(anchor) {
   if (unvPop) { closeUnvPop(); return; }
   var p = document.createElement('div');
-  p.className = 'unvpop';
+  p.className = 'unvpop fxpop';
   p.innerHTML =
     '<h4>UNVOICED</h4>' +
+    '<div class="uvsrcrow">' +
+      '<div class="uvsrcbtns">' +
+        '<button class="uvsrcb' + (UNVP.src === 0 ? ' on' : '') + '" id="uvSrcNoise" ' +
+          'title="Noise · white noise breath">' + UNV_NZ_IC + '<span>NOISE</span></button>' +
+        '<button class="uvsrcb' + (UNVP.src === 1 ? ' on' : '') + '" id="uvSrcMod" ' +
+          'title="Mod · original modulation signal">' + UNV_MIC_IC + '<span>MOD</span></button>' +
+      '</div>' +
+    '</div>' +
     '<div class="krow">' +
 
       '<div class="kcol">' +
@@ -3579,10 +3846,16 @@ function openUnvPop(anchor) {
 
   var r = anchor.getBoundingClientRect();
   var w = p.offsetWidth, h = p.offsetHeight;
-  var left = Math.max(10, Math.min(r.left + r.width / 2 - w / 2,
-                                   window.innerWidth - w - 10));
+  var pr = (document.querySelector('.panel') || document.body).getBoundingClientRect();
+  var pad = 10;
+  var left = Math.max(pr.left + pad,
+    Math.min(r.left + r.width / 2 - w / 2, pr.right - w - pad));
   var top = r.bottom + 9;
-  if (top + h > window.innerHeight - 10) top = Math.max(10, r.top - h - 9);
+  if (top + h > pr.bottom - pad) {
+    var above = r.top - h - 9;
+    top = above >= pr.top + pad ? above
+                                : Math.max(pr.top + pad, pr.bottom - h - pad);
+  }
   p.style.left = left + 'px';
   p.style.top = top + 'px';
 
@@ -3619,6 +3892,17 @@ function openUnvPop(anchor) {
     function (v) { UNVP.sens = cl(v); drawSens(); }, 50);
   bindVertical(p.querySelector('#kbRepl'), function () { return UNVP.repl; },
     function (v) { UNVP.repl = cl(v); drawRepl(); }, 70);
+
+  function drawSrc() {
+    p.querySelector('#uvSrcNoise').classList.toggle('on', UNVP.src === 0);
+    p.querySelector('#uvSrcMod').classList.toggle('on', UNVP.src === 1);
+  }
+  p.querySelector('#uvSrcNoise').addEventListener('click', function (e) {
+    e.stopPropagation(); UNVP.src = 0; drawSrc();
+  });
+  p.querySelector('#uvSrcMod').addEventListener('click', function (e) {
+    e.stopPropagation(); UNVP.src = 1; drawSrc();
+  });
 }
 
 var gatePop = null;
@@ -3626,7 +3910,7 @@ function closeGatePop() { if (gatePop) { gatePop.remove(); gatePop = null; } }
 function openGatePop(anchor) {
   if (gatePop) { closeGatePop(); return; }
   var p = document.createElement('div');
-  p.className = 'unvpop gatepop';
+  p.className = 'unvpop gatepop fxpop';
   p.innerHTML =
     '<h4>GATE</h4>' +
     '<div class="krow">' +
@@ -3681,204 +3965,337 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') { closeUnvPop(); closeGatePop(); }
 });
 
-/* 工厂预设。每个都写全字段 —— 少写一个就会从上一次的选择里残留。
-   Character 三轴：sep 0/1/2 = Cohesive/Balanced/Precise，
-                   flw 0/1/2 = Mellow/Balanced/Sharp，
-                   aln 0/1/2 = Original/Balanced/Silky（默认是 2，与后端参数一致）。 */
+/* ─────────────────────────────────────────────────────────────
+   工厂预设
+   ─────────────────────────────────────────────────────────────
+   P_DEF 是「启动时的默认声音」。预设只写与它不同的字段，加载时先铺一遍
+   默认再覆盖差异 —— 所以不会出现「上一个预设的残留」。
+   颜色（载波 / 调制的噪声色）任何预设都不记 —— 工厂预设不写，用户预设的
+   快照里也剥掉了。加载预设永远不动颜色，它只属于界面自己的选择；
+   插件启动时是 White，那是变量的初始值。
+
+   eng    'band' = FilterBank（滤波器组）/ 'fft' = Spectral（STFT 频谱）
+   bandN  FB 的带数 4…80（eng='band' 时有效）
+   fft    SP 的帧长 128…4096 —— 同时决定 bin 宽度与时间分辨率，是 SP 的主音色杠杆
+   curve  逐带电平曲线形状：flat / arch / valley / comb / stairs /
+          scatter / rise / fall / scoop
+   ───────────────────────────────────────────────────────────── */
+var P_DEF = {
+  eng: 'band', bandN: 20, fft: 1024,
+  carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross', enh: false,
+  ctilt: 0, chp: 80, clp: 16000, ctrim: 0, cmix: 100, phase: 0,
+  form: 0, stran: 0, ssmooth: 0,
+  mode: 'Internal', mhp: 80, mlp: 16000, mtrim: 0, mtilt: 0,
+  lo: 80, hi: 16000, bw: 100, depth: 100, sp: 0,
+  gate: -90, gslope: 0, out: 0, vint: false,
+  mix: 100, atk: 6, rel: 180, tilt: 0, lvt: 0,
+  unv: 0, uspd: 45, usens: 50, urepl: 70,
+  lfo: { on: false, shape: 'sin', rate: 0.8, dep: 1, spread: 1 },
+  sep: 0, flw: 0, aln: 2, curve: 'flat'
+};
+
 var PRESETS = {
-  'Init':    { folder: 'Basics', reset: true,
-               carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 80, lp: 16000, trim: 0,
-               atk: 6, rel: 180, mix: 100, depth: 100,
-               lo: 80, hi: 16000, bw: 100, gate: -90, out: 0, unv: 0, sp: 0, vint: false,
-               tilt: 0, mtilt: 0, mncol: 'White',
-               sep: 0, flw: 0, aln: 2,
-               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 1, spread: 1 } },
+  /* ── 基础 ───────────────────────────────────────────────── */
+  'Init':    { folder: 'Basics', reset: true },
 
-  'Plain':   { folder: 'Basics', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 60, lp: 18000, trim: 0,
-               atk: 4, rel: 140, mix: 100, depth: 100,
-               lo: 60, hi: 18000, bw: 120, gate: -90, out: 0, unv: 0, sp: 0, vint: false,
-               tilt: 0, mtilt: 0, mncol: 'White',
-               sep: 0, flw: 0, aln: 0,
-               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+  /* 两个开关位样本：同一副中性底子，只差对齐 / 分离度这两档，
+     用来听清这两个离散档到底改了什么。 */
+  'Origin':  { folder: 'Basics', bandN: 24, bw: 120, atk: 4, rel: 140,
+               lo: 60, hi: 18000, sep: 0, flw: 0, aln: 0,
+               chp: 60, clp: 18000, mhp: 60, mlp: 18000 },
 
-  'Veil':    { folder: 'Voices', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 400, lp: 10000, trim: 0,
-               atk: 40, rel: 520, mix: 100, depth: 100,
-               lo: 120, hi: 9000, bw: 240, gate: -56, out: 0, unv: 25, sp: 0, vint: false,
-               tilt: 2, mtilt: 0, mncol: 'Pink',
-               sep: 0, flw: 0, aln: 2,
-               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+  'Precise': { folder: 'Basics', bandN: 24, bw: 120, atk: 4, rel: 140,
+               lo: 60, hi: 18000, sep: 2, flw: 0, aln: 2,
+               chp: 60, clp: 18000, mhp: 60, mlp: 18000 },
 
-  'Choir':   { folder: 'Voices', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 80, lp: 12000, trim: 0,
-               atk: 35, rel: 420, mix: 100, depth: 100,
-               lo: 80, hi: 9000, bw: 220, gate: -54, out: 0, unv: 12, sp: 0, vint: false,
-               tilt: -2, mtilt: 0, mncol: 'Pink',
-               sep: 0, flw: 0, aln: 2,
+  /* ── 人声 ───────────────────────────────────────────────── */
+  'Veil':    { folder: 'Voices', bandN: 24, chp: 400, clp: 10000,
+               mhp: 400, mlp: 10000, atk: 40, rel: 520, lo: 120, hi: 9000,
+               bw: 240, gate: -56, unv: 25, usens: 40, urepl: 80,
+               tilt: 2, form: -2, lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Choir':   { folder: 'Voices', bandN: 32, chp: 80, clp: 12000,
+               mhp: 80, mlp: 12000, atk: 35, rel: 420, lo: 80, hi: 9000,
+               bw: 220, gate: -54, unv: 12, tilt: -2, form: 1,
                lfo: { on: true, shape: 'sin', rate: 0.22, dep: 0.22, spread: 1.6 } },
 
-  'Whisper': { folder: 'Voices', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 300, lp: 14000, trim: 0,
-               atk: 8, rel: 120, mix: 100, depth: 100,
-               lo: 200, hi: 12000, bw: 180, gate: -48, out: -1, unv: 75, sp: 0, vint: false,
-               tilt: 3, mtilt: 0, mncol: 'White',
-               sep: 0, flw: 0, aln: 2,
+  'Whisper': { folder: 'Voices', bandN: 24, chp: 300, clp: 14000,
+               mhp: 300, mlp: 14000, atk: 8, rel: 120, lo: 200, hi: 12000,
+               bw: 180, gate: -48, unv: 75, uspd: 70, usens: 30, urepl: 90,
+               tilt: 3, out: -1,
                lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
 
-  'Intimate':{ folder: 'Voices', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 150, lp: 13000, trim: 0,
-               atk: 12, rel: 200, mix: 100, depth: 100,
-               lo: 140, hi: 11000, bw: 130, gate: -60, out: 0, unv: 40, sp: 1, vint: false,
-               tilt: 1, mtilt: 0, mncol: 'Pink',
-               sep: 1, flw: 2, aln: 2,
+  'Intimate':{ folder: 'Voices', bandN: 20, chp: 150, clp: 13000,
+               mhp: 150, mlp: 13000, atk: 12, rel: 200, lo: 140, hi: 11000,
+               bw: 130, gate: -60, unv: 40, usens: 45, sp: 1, form: 2,
+               tilt: 1, sep: 1, flw: 2,
                lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
 
-  'Monk':    { folder: 'Voices', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 30, lp: 6000, trim: 0,
-               atk: 60, rel: 700, mix: 100, depth: 100,
-               lo: 40, hi: 5000, bw: 300, gate: -64, out: 0, unv: 8, sp: 3, vint: false,
-               tilt: -3, mtilt: 0, mncol: 'Brown',
+  'Monk':    { folder: 'Voices', bandN: 16, chp: 30, clp: 6000,
+               mhp: 30, mlp: 6000, atk: 60, rel: 700, lo: 40, hi: 5000,
+               bw: 300, gate: -64, unv: 8, sp: 3, form: -4, tilt: -3,
                sep: 2, flw: 0, aln: 1,
                lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
 
-  'Aether':  { folder: 'Voices', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 600, lp: 18000, trim: 0,
-               atk: 20, rel: 900, mix: 100, depth: 100,
-               lo: 400, hi: 16000, bw: 60, gate: -70, out: 0, unv: 30, sp: 0, vint: false,
-               tilt: 3, mtilt: 0, mncol: 'Blue',
-               sep: 2, flw: 1, aln: 2,
+  'Aether':  { folder: 'Voices', bandN: 32, chp: 600, clp: 18000,
+               mhp: 600, mlp: 18000, atk: 20, rel: 900, lo: 400, hi: 16000,
+               bw: 60, gate: -70, unv: 30, uspd: 25, form: 3, tilt: 3,
+               sep: 2, flw: 1,
                lfo: { on: true, shape: 'sin', rate: 0.13, dep: 0.3, spread: 1.9 } },
 
-  'Robot':   { folder: 'Machines', carrier: 'Internal', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 140, lp: 7000, trim: 0,
-               atk: 1, rel: 25, mix: 100, depth: 100,
-               lo: 180, hi: 5200, bw: 100, gate: -42, out: 0, unv: 0, sp: 0, vint: false,
-               tilt: 0, mtilt: 0, mncol: 'White',
-               sep: 0, flw: 1, aln: 2,
-               lfo: { on: false, shape: 'sqr', rate: 6, dep: 0.5, spread: 2 } },
-
-  'Radio':   { folder: 'Machines', carrier: 'Resynth', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 300, lp: 3400, trim: 2,
-               atk: 2, rel: 60, mix: 100, depth: 100,
-               lo: 300, hi: 3400, bw: 100, gate: -38, out: 1.5, unv: 20, sp: 1, vint: false,
-               tilt: 0, mtilt: 0, mncol: 'White',
-               sep: 1, flw: 2, aln: 1,
+  'Hollow':  { folder: 'Voices', bandN: 12, chp: 200, clp: 5000,
+               mhp: 200, mlp: 5000, atk: 25, rel: 600, lo: 200, hi: 5000,
+               bw: 300, depth: 60, mix: 85, form: -5, gate: -62, sp: 0,
                lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
 
-  'Wire':    { folder: 'Machines', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 350, lp: 4500, trim: 0,
-               atk: 2, rel: 45, mix: 100, depth: 100,
-               lo: 300, hi: 4200, bw: 20, gate: -35, out: 1, unv: 0, sp: 1, vint: false,
-               tilt: 1, mtilt: 0, mncol: 'White',
+  'Tremor':  { folder: 'Voices', bandN: 16, atk: 3, rel: 90, bw: 200,
+               gate: -50, lo: 150, hi: 8000, sep: 1, flw: 1,
+               lfo: { on: true, shape: 'tri', rate: 5.5, dep: 0.35, spread: 2.8 } },
+
+  /* ── 机械 ───────────────────────────────────────────────── */
+  'Robot':   { folder: 'Machines', bandN: 32, carrier: 'Internal',
+               atk: 1, rel: 25, lo: 180, hi: 5200, bw: 100, gate: -42,
+               flw: 1, chp: 140, clp: 7000, mhp: 140, mlp: 7000,
+               lfo: { on: false, shape: 'sqr', rate: 6, dep: 0.5, spread: 2 } },
+
+  'Radio':   { folder: 'Machines', bandN: 24, carrier: 'Resynth',
+               chp: 300, clp: 3400, ctrim: 2, out: 1.5, unv: 20,
+               mhp: 300, mlp: 3400, atk: 2, rel: 60, lo: 300, hi: 3400,
+               bw: 100, gate: -38, sep: 1, flw: 2, aln: 1,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Wire':    { folder: 'Machines', bandN: 40, chp: 350, clp: 4500,
+               mhp: 350, mlp: 4500, atk: 2, rel: 45, lo: 300, hi: 4200,
+               bw: 20, gate: -35, out: 1, sp: 1, tilt: 1,
                sep: 2, flw: 2, aln: 0,
                lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
 
-  'Data':    { folder: 'Machines', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 200, lp: 11000, trim: 0,
-               atk: 1, rel: 40, mix: 100, depth: 100,
-               lo: 180, hi: 10000, bw: 40, gate: -46, out: 0, unv: 0, sp: 4, vint: false,
-               tilt: 2, mtilt: 0, mncol: 'Gritty',
-               sep: 2, flw: 2, aln: 2,
+  'Data':    { folder: 'Machines', bandN: 36, sp: 4, vint: true,
+               atk: 1, rel: 40, lo: 180, hi: 10000, bw: 40, gate: -46,
+               tilt: 2, sep: 2, flw: 2,
                lfo: { on: true, shape: 'snh', rate: 9, dep: 0.6, spread: 2.4 } },
 
-  'Servo':   { folder: 'Machines', carrier: 'Internal', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 120, lp: 4000, trim: 0,
-               atk: 1, rel: 30, mix: 100, depth: 100,
-               lo: 120, hi: 3000, bw: 30, gate: -44, out: 0, unv: 0, sp: 1, vint: true,
-               tilt: -1, mtilt: 0, mncol: 'White',
-               sep: 1, flw: 2, aln: 0,
+  'Servo':   { folder: 'Machines', bandN: 24, carrier: 'Internal',
+               chp: 120, clp: 4000, mhp: 120, mlp: 4000, atk: 1, rel: 30,
+               lo: 120, hi: 3000, bw: 30, gate: -44, sp: 1, vint: true,
+               tilt: -1, sep: 1, flw: 2, aln: 0,
                lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
 
-  'Terminal':{ folder: 'Machines', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 400, lp: 2800, trim: 0,
-               atk: 1, rel: 35, mix: 100, depth: 100,
-               lo: 400, hi: 2800, bw: 60, gate: -30, out: 2, unv: 0, sp: 1, vint: false,
-               tilt: -2, mtilt: 0, mncol: 'White',
+  'Terminal':{ folder: 'Machines', bandN: 20, chp: 400, clp: 2800,
+               mhp: 400, mlp: 2800, atk: 1, rel: 35, lo: 400, hi: 2800,
+               bw: 60, gate: -30, out: 2, sp: 1, tilt: -2,
                sep: 2, flw: 2, aln: 1,
                lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
 
-  'Comb':    { folder: 'Machines', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 100, lp: 9000, trim: 0,
-               atk: 3, rel: 80, mix: 100, depth: 100,
-               lo: 100, hi: 9000, bw: 70, gate: -50, out: 0, unv: 0, sp: 4, vint: false,
-               tilt: 0, mtilt: 0, mncol: 'Blue',
-               sep: 2, flw: 0, aln: 2,
+  'Comb':    { folder: 'Machines', bandN: 32, atk: 3, rel: 80,
+               lo: 100, hi: 9000, bw: 70, gate: -50, sp: 4, curve: 'comb',
+               sep: 2, flw: 0,
                lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
 
-  'Husk':    { folder: 'Textures', carrier: 'Internal', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 25, lp: 900, trim: 0,
-               atk: 90, rel: 1200, mix: 100, depth: 100,
-               lo: 30, hi: 700, bw: 260, gate: -72, out: 1, unv: 0, sp: 0, vint: false,
-               tilt: -2, mtilt: 0, mncol: 'Brown',
+  'Stair':   { folder: 'Machines', bandN: 12, sp: 2, curve: 'stairs',
+               atk: 6, rel: 160, lo: 100, hi: 8000, bw: 260, gate: -58,
+               depth: 80, sep: 1, flw: 1,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Retro':   { folder: 'Machines', bandN: 16, vint: true, sp: 0,
+               atk: 10, rel: 260, lo: 100, hi: 6000, bw: 50, gate: -40,
+               gslope: 6, tilt: -1, sep: 0, flw: 1,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  /* ── 纹理 ───────────────────────────────────────────────── */
+  'Husk':    { folder: 'Textures', bandN: 12, carrier: 'Internal',
+               chp: 25, clp: 900, mhp: 25, mlp: 900, atk: 90, rel: 1200,
+               lo: 30, hi: 700, bw: 260, gate: -72, out: 1, tilt: -2,
                sep: 2, flw: 1, aln: 1,
                lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
 
-  'Tide':    { folder: 'Textures', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 60, lp: 13000, trim: 0,
-               atk: 120, rel: 900, mix: 100, depth: 100,
-               lo: 60, hi: 13000, bw: 300, gate: -66, out: 0, unv: 15, sp: 0, vint: false,
-               tilt: 0, mtilt: 0, mncol: 'Pink',
-               sep: 1, flw: 0, aln: 2,
+  'Tide':    { folder: 'Textures', bandN: 24, chp: 60, clp: 13000,
+               mhp: 60, mlp: 13000, atk: 120, rel: 900, lo: 60, hi: 13000,
+               bw: 300, gate: -66, unv: 15, uspd: 15,
                lfo: { on: true, shape: 'sin', rate: 0.08, dep: 0.6, spread: 2.8 } },
 
-  'Glass':   { folder: 'Textures', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 900, lp: 16000, trim: 0,
-               atk: 3, rel: 250, mix: 100, depth: 100,
-               lo: 900, hi: 14000, bw: 30, gate: -60, out: 0, unv: 20, sp: 0, vint: false,
-               tilt: 2, mtilt: 0, mncol: 'Blue',
-               sep: 2, flw: 2, aln: 2,
+  'Glass':   { folder: 'Textures', bandN: 40, chp: 900, clp: 16000,
+               mhp: 900, mlp: 16000, atk: 3, rel: 250, lo: 900, hi: 14000,
+               bw: 30, gate: -60, unv: 20, tilt: 2, sep: 2, flw: 2,
                lfo: { on: true, shape: 'tri', rate: 0.4, dep: 0.35, spread: 2.2 } },
 
-  'Wind':    { folder: 'Textures', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 100, lp: 11000, trim: 0,
-               atk: 200, rel: 1500, mix: 100, depth: 100,
-               lo: 90, hi: 11000, bw: 280, gate: -70, out: 0, unv: 10, sp: 0, vint: false,
-               tilt: 0, mtilt: 0, mncol: 'Wind',
-               sep: 0, flw: 0, aln: 2,
+  'Wind':    { folder: 'Textures', bandN: 20, atk: 200, rel: 1500,
+               lo: 90, hi: 11000, bw: 280, gate: -70, unv: 10, uspd: 10,
+               depth: 90, sep: 0, flw: 0,
                lfo: { on: true, shape: 'sin', rate: 0.05, dep: 0.4, spread: 3 } },
 
-  'Grit':    { folder: 'Textures', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 180, lp: 8000, trim: 0,
-               atk: 4, rel: 90, mix: 100, depth: 100,
-               lo: 160, hi: 7500, bw: 120, gate: -55, out: 0, unv: 5, sp: 2, vint: true,
-               tilt: 1, mtilt: 0, mncol: 'Gritty',
-               sep: 1, flw: 2, aln: 0,
+  'Grit':    { folder: 'Textures', bandN: 24, chp: 180, clp: 8000,
+               mhp: 180, mlp: 8000, atk: 4, rel: 90, lo: 160, hi: 7500,
+               bw: 120, gate: -55, unv: 5, usens: 65, sp: 2, vint: true,
+               tilt: 1, curve: 'scatter', sep: 1, flw: 2, aln: 0,
                lfo: { on: false, shape: 'snh', rate: 3, dep: 0.25, spread: 1.5 } },
 
-  'Abyss':   { folder: 'Extremes', carrier: 'Internal', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 20, lp: 500, trim: 0,
-               atk: 150, rel: 1800, mix: 100, depth: 100,
-               lo: 20, hi: 200, bw: 300, gate: -78, out: 1, unv: 0, sp: 0, vint: false,
-               tilt: -4, mtilt: 0, mncol: 'Brown',
-               sep: 0, flw: 0, aln: 2,
+  'Rust':    { folder: 'Textures', bandN: 32, atk: 5, rel: 300,
+               lo: 150, hi: 6000, bw: 60, gate: -35, gslope: 8, vint: true,
+               curve: 'comb', depth: 85, sep: 2, flw: 2,
                lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
 
-  'Collapse':{ folder: 'Extremes', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 120, lp: 6000, trim: 0,
-               atk: 1, rel: 2000, mix: 100, depth: 100,
-               lo: 100, hi: 6000, bw: 10, gate: -52, out: 0, unv: 0, sp: 4, vint: true,
-               tilt: 0, mtilt: 0, mncol: 'White',
-               sep: 2, flw: 0, aln: 1,
+  /* ── 极端 ───────────────────────────────────────────────── */
+  'Abyss':   { folder: 'Extremes', bandN: 12, carrier: 'Internal',
+               chp: 20, clp: 500, mhp: 20, mlp: 500, atk: 150, rel: 1800,
+               lo: 20, hi: 200, bw: 300, gate: -78, out: 1, tilt: -4, lvt: -6,
+               sep: 0, flw: 0,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Collapse':{ folder: 'Extremes', bandN: 40, atk: 1, rel: 2000,
+               lo: 100, hi: 6000, bw: 10, gate: -52, sp: 4, vint: true, depth: 70,
+               curve: 'valley', sep: 2, flw: 0, aln: 1,
                lfo: { on: true, shape: 'sin', rate: 0.03, dep: 0.5, spread: 3.6 } },
 
-  'Shatter': { folder: 'Extremes', carrier: 'Noise', cin: 'Sidechain', resyn: 'Cross',
-               mode: 'Internal', hp: 250, lp: 12000, trim: 0,
-               atk: 0.5, rel: 20, mix: 100, depth: 100,
-               lo: 220, hi: 11000, bw: 15, gate: -40, out: 0, unv: 0, sp: 4, vint: true,
-               tilt: 2, mtilt: 0, mncol: 'Gritty',
+  'Shatter': { folder: 'Extremes', bandN: 40, atk: 0.5, rel: 20,
+               lo: 220, hi: 11000, bw: 15, gate: -40, sp: 4, vint: true,
+               tilt: 2, curve: 'scatter', sep: 2, flw: 2, aln: 0,
+               lfo: { on: true, shape: 'snh', rate: 13, dep: 0.9, spread: 3.5 } },
+
+  /* ── 频谱 Spectral（STFT）───────────────────────────────────
+     SP 的帧长就是时间分辨率：128 → 2.7 ms 颗粒感，4096 → 85 ms 涂抹感。
+     下面的预设按帧长从小到大排，用帧长本身当音色轴。 */
+  'Teletype':{ folder: 'Grain', eng: 'fft', fft: 128, sp: 2, sep: 2, aln: 0,
+               atk: 0.5, rel: 30, lo: 200, hi: 8000, gate: -44, tilt: 1,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Splinter':{ folder: 'Grain', eng: 'fft', fft: 128, sp: 4, vint: true,
+               atk: 1, rel: 60, lo: 180, hi: 9000, gate: -36, curve: 'comb',
+               lfo: { on: true, shape: 'snh', rate: 11, dep: 0.7, spread: 3.2 } },
+
+  'Stutter': { folder: 'Grain', eng: 'fft', fft: 256, sep: 2, aln: 0,
+               atk: 1, rel: 45, lo: 150, hi: 10000, gate: -40, mix: 92,
+               lfo: { on: true, shape: 'sqr', rate: 7, dep: 0.6, spread: 2.6 } },
+
+  'Flux':    { folder: 'Spectral', eng: 'fft', fft: 256, form: 6,
+               stran: 40, ssmooth: 30, atk: 2, rel: 120, lo: 150, hi: 9000,
+               sep: 1, flw: 2,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Lattice': { folder: 'Spectral', eng: 'fft', fft: 512, sp: 2, sep: 1, aln: 1,
+               atk: 10, rel: 150, lo: 100, hi: 10000, form: 1, bw: 60,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Prism':   { folder: 'Spectral', eng: 'fft', fft: 1024, sep: 2, aln: 2,
+               atk: 8, rel: 240, lo: 120, hi: 12000, unv: 15, tilt: 1,
+               curve: 'arch', depth: 90,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Arch':    { folder: 'Spectral', eng: 'fft', fft: 1024, form: 3, tilt: 2,
+               atk: 15, rel: 380, lo: 120, hi: 11000, curve: 'arch',
+               depth: 85, sep: 2, aln: 2, mix: 100,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Chorus':  { folder: 'Spectral', eng: 'fft', fft: 2048, sep: 1, aln: 2,
+               atk: 18, rel: 500, lo: 100, hi: 12000, depth: 80, mix: 95,
+               lfo: { on: true, shape: 'sin', rate: 0.9, dep: 0.25, spread: 3 } },
+
+  'Vellum':  { folder: 'Spectral', eng: 'fft', fft: 2048, sep: 2, aln: 2,
+               atk: 30, rel: 600, lo: 200, hi: 8000, unv: 10, tilt: -1,
+               form: 2, depth: 90,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Gable':   { folder: 'Spectral', eng: 'fft', fft: 4096, form: 7, sep: 2,
+               aln: 2, atk: 15, rel: 400, lo: 300, hi: 4000, mix: 90,
+               curve: 'scoop', depth: 88,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  /* ── 涂抹 Smear ─────────────────────────────────────────── */
+  'Smudge':  { folder: 'Smear', eng: 'fft', fft: 4096, sep: 0, aln: 2,
+               atk: 60, rel: 1200, lo: 60, hi: 9000, tilt: -1, depth: 85,
+               unv: 20, uspd: 20,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Undertow':{ folder: 'Smear', eng: 'fft', fft: 4096, sep: 1, aln: 1, sp: 1,
+               atk: 120, rel: 1400, lo: 40, hi: 4000, tilt: -3, lvt: -3,
+               depth: 80,
+               lfo: { on: true, shape: 'sin', rate: 0.06, dep: 0.3, spread: 2.4 } },
+
+  'Drift':   { folder: 'Smear', eng: 'fft', fft: 2048, sp: 3, sep: 1,
+               atk: 90, rel: 900, lo: 80, hi: 11000, depth: 85, mix: 100,
+               lfo: { on: true, shape: 'sin', rate: 0.09, dep: 0.4, spread: 2.2 } },
+
+  'Veil II': { folder: 'Smear', eng: 'fft', fft: 2048, sep: 0, aln: 2,
+               atk: 45, rel: 800, lo: 150, hi: 9000, tilt: 1, unv: 35,
+               uspd: 15, depth: 82,
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  /* ── 颗粒 Grain ─────────────────────────────────────────── */
+  'Grain':   { folder: 'Grain', eng: 'fft', fft: 256, sp: 1, sep: 2, aln: 0,
+               atk: 0.5, rel: 55, lo: 250, hi: 9000, gate: -46, vint: true,
+               lfo: { on: true, shape: 'snh', rate: 6, dep: 0.5, spread: 2 } },
+
+  'Ash':     { folder: 'Grain', eng: 'fft', fft: 512, sep: 2, aln: 1,
+               atk: 2, rel: 200, lo: 300, hi: 12000, gate: -50, mix: 78,
+               depth: 70, tilt: 2, curve: 'scatter',
+               lfo: { on: false, shape: 'sin', rate: 0.8, dep: 0.2, spread: 1 } },
+
+  'Chirp':   { folder: 'Grain', eng: 'fft', fft: 512, form: -6, stran: -60,
+               ssmooth: 45, atk: 1, rel: 90, lo: 200, hi: 7000,
                sep: 2, flw: 2, aln: 0,
-               lfo: { on: true, shape: 'snh', rate: 13, dep: 0.9, spread: 3.5 } }
+               lfo: { on: true, shape: 'saw', rate: 3.5, dep: 0.4, spread: 1.5 } }
 };
 
-var FACTORY_FOLDERS = [
-  { key: 'Basics',   name: '基础 Basics' },
-  { key: 'Voices',   name: '人声 Voices' },
-  { key: 'Machines', name: '机械 Machines' },
-  { key: 'Textures', name: '纹理 Textures' },
-  { key: 'Extremes', name: '极端 Extremes' }
-];
+/* 文件夹顺序与显示名。子文件夹从预设的 folder 路径（'A/B'）自动长出来，
+   加预设时不需要回来改这张表。 */
+var FOLDER_ORDER = ['Basics', 'Voices', 'Machines', 'Textures', 'Extremes',
+                    'Spectral', 'Smear', 'Grain'];
+var FOLDER_TITLES = {
+  Basics:   'Basics',
+  Voices:   'Voices',
+  Machines: 'Machines',
+  Textures: 'Textures',
+  Extremes: 'Extremes',
+  Spectral: 'Spectral',
+  Smear:    'Smear',
+  Grain:    'Grain'
+};
+function folderTitle(path) {
+  var i = String(path).lastIndexOf('/');
+  var leaf = i < 0 ? String(path) : String(path).slice(i + 1);
+  return FOLDER_TITLES[leaf] || leaf;
+}
+function folderRank(path) {
+  var top = String(path).split('/')[0];
+  var r = FOLDER_ORDER.indexOf(top);
+  return r < 0 ? 99 : r;
+}
+
+/* 逐带曲线形状 → limits 数组。n = 当前带数，返回归一值 0…1（1 在底部）。
+   幅度都压在 ±3 dB 内，够分清个性又不至于把声音拧歪。 */
+function curveY(db) {
+  var y = L_TOP + (db - DB_TOP) * (L_BOT - L_TOP) / (DB_BOT - DB_TOP);
+  return (L_BOT - y) / PH;
+}
+function makeCurve(shape, n) {
+  var c = new Array(n);
+  if (n < 1) return c;
+  for (var i = 0; i < n; i++) {
+    var u = n < 2 ? 0.5 : i / (n - 1);
+    var db = 0;
+    switch (shape) {
+      case 'arch':    db =  3.2 * Math.sin(Math.PI * u); break;
+      case 'valley':  db = -3.2 * Math.sin(Math.PI * u); break;
+      case 'comb':    db = (i % 2 ? -2.6 : 2.6); break;
+      case 'stairs':  db = ((i % 4 < 2) ? 2.0 : -2.0) + (u - 0.5) * 1.5; break;
+      case 'scatter': {
+        var h = Math.sin((i + 1) * 12.9898) * 43758.5453;
+        db = ((h - Math.floor(h)) * 2 - 1) * 2.6;
+        break;
+      }
+      case 'rise':    db = -3.4 + 6.0 * u; break;
+      case 'fall':    db =  3.4 - 6.0 * u; break;
+      case 'scoop':   db = -2.2 * Math.sin(Math.PI * u) - 1.6 * Math.sin(Math.PI * u * 2); break;
+      default:        db = 0;
+    }
+    c[i] = curveY(db);
+  }
+  return c;
+}
+
+/* ── 用户文件夹 ──────────────────────────────────────────────
+   路径就是文件夹链，'A/B' 表示 A 里再套 B。工厂和用户共用同一套渲染，
+   只是根分开（FACTORY / USER 两个区）。 */
 var UF_KEY = 'lattisu.preset-folders';
 function readUserFolders() {
   try { return JSON.parse(localStorage.getItem(UF_KEY) || '{}') || {}; }
@@ -3888,65 +4305,116 @@ function writeUserFolders(o) {
   try { localStorage.setItem(UF_KEY, JSON.stringify(o)); } catch (e) {}
 }
 var USER_FOLDERS = readUserFolders();
-function userFolderOf(n) { return USER_FOLDERS[n] || ''; }
-var CUR_PRESET = 'Init';
+/* 早期版本只存一层名字，也有的键本身不含路径。
+   有显式记录就以记录为准，没有就从键里剥 —— 两种老数据都能读。 */
+function userFolderOf(k) {
+  if (USER_FOLDERS[k] != null) return String(USER_FOLDERS[k]);
+  var i = String(k).lastIndexOf('/');
+  return i < 0 ? '' : String(k).slice(0, i);
+}
 
+/* 树：{ path, name, folders:{}, presets:[] }。folders 用对象保持插入序，
+   叶子按「先文件夹后预设」排，同级再按名字排。 */
+function treeInsert(root, path, item) {
+  var node = root;
+  var segs = String(path || '').split('/');
+  var acc = '';
+  for (var i = 0; i < segs.length; i++) {
+    if (!segs[i]) continue;
+    acc = acc ? acc + '/' + segs[i] : segs[i];
+    if (!node.folders[acc]) node.folders[acc] = { path: acc, name: segs[i], folders: {}, presets: [] };
+    node = node.folders[acc];
+  }
+  node.presets.push(item);
+}
+function sortTree(node) {
+  node.presets.sort(function (a, b) {
+    if (!a || !b) return 0;          /* 空文件夹占位项不参与排序 */
+    return a.name.localeCompare(b.name);
+  });
+  var keys = Object.keys(node.folders);
+  keys.sort(function (a, b) { return folderRank(a) - folderRank(b) || a.localeCompare(b); });
+  /* 对象键的顺序就是遍历顺序，只排数组不改对象等于没排 —— 得重建一遍 */
+  var sorted = {};
+  keys.forEach(function (k) { sorted[k] = node.folders[k]; sortTree(sorted[k]); });
+  node.folders = sorted;
+}
+
+var CUR_PRESET = 'Init';
+/* 预设脏标记：加载/保存预设时缓存一份快照串作基线，参数偏离它就显示 *。
+   基线随工程存宿主，重开界面后能恢复"当前是哪个预设、是否被改过"。 */
+var PRESET_BASE  = null;
+var PRESET_DIRTY = false;
+
+/* 预设加载：先把 P_DEF 铺满，再用预设里的差异覆盖。
+   这样每个预设只需要写「它和默认不一样的地方」，也不会留下上一个预设的残留。 */
 function applyPreset(name) {
   var p = PRESETS[name];
   if (!p) return;
-  CUR_PRESET = name;
-  document.getElementById('presetName').textContent = name;
 
+  var q = {};
+  for (var dk in P_DEF) q[dk] = P_DEF[dk];
+  for (var pk in p) if (p.hasOwnProperty(pk)) q[pk] = p[pk];
+  var lf = { on: P_DEF.lfo.on, shape: P_DEF.lfo.shape, rate: P_DEF.lfo.rate,
+             dep: P_DEF.lfo.dep, spread: P_DEF.lfo.spread };
+  if (p.lfo) for (var lk in p.lfo) lf[lk] = p.lfo[lk];
+  q.lfo = lf;
+
+  CUR_PRESET = name;
+  CUR_KIND = 'factory';   /* 菜单高亮要两个都对上，光有名字不够 */
+  document.getElementById('presetName').textContent = name;
   if (p.reset) resetAllLines();
 
-  if (p.carrier) CARRIER = p.carrier;
-  if (p.cin)     CARIN   = p.cin;
-  if (p.resyn)   RESYNM  = p.resyn;
-  if (p.mode)    MODE    = p.mode;
-  if (p.hp   != null) MHP   = p.hp;
-  if (p.lp   != null) MLP   = p.lp;
-  if (p.trim != null) MTRIM = p.trim;
-  /* 工厂预设未定义的字段回到默认，避免从上一预设残留 */
-  MTILT = (p.mtilt != null) ? p.mtilt : 0;
-  MNCOL = p.mncol || 'White';
-  drawCarrierUI(); drawModUI();
+  /* 引擎先落地：带数 / 帧长会重建曲线数组，所以曲线必须排在它后面 */
+  ENGINE = (q.eng === 'fft') ? 'fft' : 'band';
+  BAND_N = Math.max(4, Math.min(80, q.bandN | 0));
+  FFT_N  = (FFT_CHOICES.indexOf(q.fft) >= 0) ? q.fft : 1024;
+  applyEngineUI();
 
-  if (p.atk != null) { ATK = p.atk; drawAtk(); }
-  if (p.rel != null) { REL = p.rel; drawRel(); }
-  if (p.mix != null) { MIX = p.mix; drawMix(); }
-  if (p.tilt != null) setTilt(p.tilt);
+  var cc = makeCurve(q.curve, NB);
+  for (var i = 0; i < NB; i++) { limits[i] = cc[i]; LD[i] = cc[i]; dragBase[i] = cc[i]; }
 
-  if (p.lo   != null) RNG_LO = p.lo;
-  if (p.hi   != null) RNG_HI = p.hi;
-  if (p.bw   != null) BW     = p.bw;
-  if (p.sp   != null) { SPACING = p.sp; drawSpacingUI(); }
-  if (p.gate != null) GATE   = p.gate;
-  if (p.gateSlope != null) GSLOPE = Math.max(-12, Math.min(12, p.gateSlope));
-  if (p.out  != null) OUTDB  = p.out;
-  drawRange(); drawBw(); drawGate(); drawOut();
+  /* 载波 */
+  CARRIER = q.carrier; CARIN = q.cin; RESYNM = q.resyn; ENHANCE = !!q.enh;
+  /* 颜色完全不进预设：工厂和用户预设都不记这两个字段，
+     加载时也一律不读 —— 颜色只属于界面自己的选择。 */
+  CTILT = q.ctilt; CHP = q.chp; CLP = q.clp;
+  CTRIM = q.ctrim; CMIX = q.cmix; PHASE = q.phase;
+  FORM = q.form; STRAN = q.stran; SSMOOTH = q.ssmooth;
+  /* 调制 */
+  MODE = q.mode; MHP = q.mhp; MLP = q.mlp; MTRIM = q.mtrim;
+  MTILT = q.mtilt;
+  /* 带 / 输出 */
+  RNG_LO = q.lo; RNG_HI = q.hi; BW = q.bw; DEPTH = q.depth;
+  SPACING = q.sp; GATE = q.gate;
+  GSLOPE = Math.max(-12, Math.min(12, q.gslope));
+  OUTDB = q.out; MODE_VINT = !!q.vint;
+  MIX = q.mix; ATK = q.atk; REL = q.rel;
+  TILT.db = q.tilt; LVT.db = q.lvt;
+  UNV = q.unv;
+  UNVP.spd  = Math.max(0, Math.min(100, q.uspd));
+  UNVP.sens = Math.max(0, Math.min(100, q.usens));
+  UNVP.repl = Math.max(0, Math.min(100, q.urepl));
 
-  if (p.lfo) {
-    LFO.on = p.lfo.on; LFO.shape = p.lfo.shape;
-    LFO.rate = p.lfo.rate; LFO.dep = p.lfo.dep; LFO.spread = p.lfo.spread;
-    LFO.frozen = false; LFO.ph = 0; LFO.scrub = false;
-    if (lfoUI) lfoUI();
-  }
+  LFO.on = !!q.lfo.on; LFO.shape = q.lfo.shape;
+  LFO.rate = q.lfo.rate; LFO.dep = q.lfo.dep; LFO.spread = q.lfo.spread;
+  LFO.frozen = false; LFO.ph = 0; LFO.scrub = false;
 
-  if (p.depth != null) { DEPTH = Math.max(0, Math.min(100, p.depth)); drawDepth(); }
-
-  /* Character 三轴。缺省就回 Init 的值（0/0/2），免得从上个预设残留 ——
-     和后端参数默认对齐：separation=Cohesive、follow=Mellow、align=Silky。 */
-  chrState[0] = (p.sep != null) ? Math.max(0, Math.min(2, p.sep | 0)) : 0;
-  chrState[1] = (p.flw != null) ? Math.max(0, Math.min(2, p.flw | 0)) : 0;
-  chrState[2] = (p.aln != null) ? Math.max(0, Math.min(2, p.aln | 0)) : 2;
+  /* Character 三轴 —— 预设没写就落在 Init 的 0/0/2 上 */
+  chrState[0] = Math.max(0, Math.min(2, q.sep | 0));
+  chrState[1] = Math.max(0, Math.min(2, q.flw | 0));
+  chrState[2] = Math.max(0, Math.min(2, q.aln | 0));
   chrPreset = (chrState[0] === 0 && chrState[1] === 0 && chrState[2] === 0) ? 'origin'
             : (chrState[0] === 2 && chrState[1] === 2 && chrState[2] === 2) ? 'nuance'
             : 'custom';
-  chrPaint();
 
-  if (p.unv != null) setUnv(p.unv);
-  if (p.vint != null) { MODE_VINT = p.vint; drawMode(); }
+  drawCarrierUI(); drawModUI(); drawMode();
+  drawRange(); drawBw(); drawGate(); drawOut(); drawBandsLabel();
+  drawAtk(); drawRel(); drawMix(); drawDepth(); drawForm();
+  syncTiltUI(); if (lvlTiltUI) lvlTiltUI();
+  setUnv(UNV); if (lfoUI) lfoUI(); drawSpacingUI(); chrPaint();
 }
+
 
 var presetBar  = document.getElementById('presetBar');
 var presetName = document.getElementById('presetName');
@@ -3990,20 +4458,74 @@ function userKey(n, f) { return f ? f + '/' + n : n; }
 function userLabel(k) { var i = String(k).lastIndexOf('/'); return i < 0 ? k : String(k).slice(i + 1); }
 var USER = readUser();
 
-function setPresetLabel(n) { presetName.textContent = n; }
+var PRESET_LABEL = 'Init';
+function setPresetLabel(n) {
+  PRESET_LABEL = n;
+  paintPresetLabel();
+}
+function paintPresetLabel(dirty) {
+  if (dirty == null) dirty = !!(PRESET_BASE && presetFingerprint() !== PRESET_BASE);
+  presetName.textContent = PRESET_LABEL + (dirty ? ' *' : '');
+}
+/* 加载/保存预设后记基线，并交给宿主随工程存盘、重开恢复 */
+function markPresetClean(label) {
+  PRESET_BASE = presetFingerprint();
+  PRESET_DIRTY = false;
+  setPresetLabel(label);
+  emitPresetMeta();
+}
+function emitPresetMeta() {
+  if (!NATIVE || !NATIVE.emitEvent) return;
+  try {
+    NATIVE.emitEvent('presetMeta', JSON.stringify({
+      name: CUR_PRESET, kind: CUR_KIND,
+      label: PRESET_LABEL, base: PRESET_BASE
+    }));
+  } catch (e) {}
+}
 
 function loadFactory(n) {
   applyPreset(n);
+  CUR_PRESET = n;
   CUR_KIND = 'factory';
-  setPresetLabel(n);
+  markPresetClean(n);
 }
 function loadUser(n) {
   if (!USER[n]) return;
   applyState(USER[n]);
   CUR_PRESET = n;
   CUR_KIND = 'user';
-  setPresetLabel(userLabel(n));
+  markPresetClean(userLabel(n));
 }
+
+/* ── 预设菜单：搜索 + 折叠文件夹树 ────────────────────────── */
+
+var FOLD = {};                      /* 展开状态：path → false 表示展开，默认全折叠 */
+var MENU_QUERY = '';                /* 预设搜索框里当前的字 */
+var EF_KEY = 'lattisu.preset-empty-folders';
+function readEmptyFolders() {
+  try { var a = JSON.parse(localStorage.getItem(EF_KEY) || '[]'); return a instanceof Array ? a : []; }
+  catch (e) { return []; }
+}
+function writeEmptyFolders(a) {
+  try { localStorage.setItem(EF_KEY, JSON.stringify(a)); } catch (e) {}
+}
+var EMPTY_FOLDERS = readEmptyFolders();
+function addEmptyFolder(p) {
+  if (!p || EMPTY_FOLDERS.indexOf(p) >= 0) return;
+  EMPTY_FOLDERS.push(p); writeEmptyFolders(EMPTY_FOLDERS);
+}
+function dropEmptyFolder(p) {
+  EMPTY_FOLDERS = EMPTY_FOLDERS.filter(function (x) {
+    return x !== p && x.indexOf(p + '/') !== 0;
+  });
+  writeEmptyFolders(EMPTY_FOLDERS);
+}
+
+var ARW_IC = '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5">' +
+  '<path d="M2 3.6 5 6.6 8 3.6"/></svg>';
+var PEN_IC = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.35">' +
+  '<path d="M8.6 1.5 10.5 3.4 4.2 9.7 1.5 10.5 2.3 7.8z"/></svg>';
 
 function ddRow(name, kind, onPick, onDel) {
   var row = document.createElement('div');
@@ -4026,80 +4548,170 @@ function ddRow(name, kind, onPick, onDel) {
   return row;
 }
 
+/* 当前预设所在的文件夹路径（工厂 / 用户各取对应来源） */
+function presetCurFolder(){
+  try{
+    if (CUR_KIND === 'user') return normFolder(userFolderOf(CUR_PRESET) || '');
+    var p = PRESETS[CUR_PRESET];
+    return p ? normFolder(p.folder || '') : '';
+  }catch(e){ return ''; }
+}
+
+/* 文件夹行。path = 完整路径，count = 里面（含子层）有多少个预设 */
+function foldRow(path, depth, count, editable, kind) {
+  var cfp = (kind === CUR_KIND) ? presetCurFolder() : '';
+  var isCur = !!(cfp && path === cfp);
+  var row = document.createElement('div');
+  row.className = 'ddfold' + (FOLD[path] === false ? '' : ' closed') + (isCur ? ' cur' : '');
+  row.style.paddingLeft = (6 + depth * 11) + 'px';
+
+  var arw = document.createElement('span');
+  arw.className = 'arw'; arw.innerHTML = ARW_IC;
+  row.appendChild(arw);
+
+  var nm = document.createElement('span');
+  nm.className = 'nm'; nm.textContent = folderTitle(path);
+  row.appendChild(nm);
+
+  var ct = document.createElement('span');
+  ct.className = 'ct'; ct.textContent = count ? count : '';
+  row.appendChild(ct);
+
+  row.addEventListener('click', function (e) {
+    e.stopPropagation();
+    FOLD[path] = (FOLD[path] === false);   // 点一下在折叠/展开间切换，默认折叠
+    openPresetMenu();
+  });
+
+  if (editable) {
+    var pen = document.createElement('span');
+    pen.className = 'fx'; pen.innerHTML = PEN_IC; pen.title = 'Rename folder';
+    pen.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var cur = path.slice(path.lastIndexOf('/') + 1);
+      var nv = window.prompt('Rename folder (use / for a subfolder)', path);
+      if (nv == null) return;
+      nv = nv.replace(/^\/+|\/+$/g, '').replace(/\/{2,}/g, '/');
+      if (!nv || nv === path) return;
+      renameUserFolder(path, nv);
+      openPresetMenu();
+    });
+    row.appendChild(pen);
+
+    var del = document.createElement('span');
+    del.className = 'fx'; del.innerHTML = XIC; del.title = 'Delete folder (presets move up)';
+    del.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var has = Object.keys(USER).some(function (k) {
+        var f = userFolderOf(k);
+        return f === path || f.indexOf(path + '/') === 0;
+      });
+      if (has && !window.confirm('Delete "' + folderTitle(path) +
+                                 '"?\nIts presets move up one level, nothing is lost.')) return;
+      deleteUserFolder(path);
+      openPresetMenu();
+    });
+    row.appendChild(del);
+  }
+  return row;
+}
+
+function countIn(node) {
+  var n = 0;
+  node.presets.forEach(function (it) { if (it) n++; });
+  Object.keys(node.folders).forEach(function (k) { n += countIn(node.folders[k]); });
+  return n;
+}
+
+function renameUserFolder(oldP, newP) {
+  Object.keys(USER).forEach(function (k) {
+    var f = userFolderOf(k);
+    if (f !== oldP && f.indexOf(oldP + '/') !== 0) return;
+    var nf = newP + f.slice(oldP.length);
+    var nk = userKey(userLabel(k), nf);
+    USER[nk] = USER[k]; delete USER[k];
+    USER_FOLDERS[nk] = nf; delete USER_FOLDERS[k];
+    if (CUR_PRESET === k) CUR_PRESET = nk;
+  });
+  EMPTY_FOLDERS = EMPTY_FOLDERS.map(function (x) {
+    if (x === oldP) return newP;
+    if (x.indexOf(oldP + '/') === 0) return newP + x.slice(oldP.length);
+    return x;
+  });
+  writeUser(USER); writeUserFolders(USER_FOLDERS); writeEmptyFolders(EMPTY_FOLDERS);
+}
+
+function deleteUserFolder(p) {
+  var parent = p.indexOf('/') >= 0 ? p.slice(0, p.lastIndexOf('/')) : '';
+  Object.keys(USER).forEach(function (k) {
+    var f = userFolderOf(k);
+    if (f !== p && f.indexOf(p + '/') !== 0) return;
+    var rest = f.slice(p.length).replace(/^\//, '');
+    var nf = rest ? (parent ? parent + '/' + rest : rest) : parent;
+    var nk = userKey(userLabel(k), nf);
+    if (nk !== k) { USER[nk] = USER[k]; delete USER[k]; if (USER_FOLDERS[k] != null) delete USER_FOLDERS[k]; }
+    USER_FOLDERS[nk] = nf;
+    if (CUR_PRESET === k) CUR_PRESET = nk;
+  });
+  dropEmptyFolder(p);
+  writeUser(USER); writeUserFolders(USER_FOLDERS);
+}
+
 function placeDD(anchorEl) {
+  dd.classList.remove('fxpop'); void dd.offsetWidth; dd.classList.add('fxpop');
   dd.classList.add('on');
   presetBar.classList.add('open');
   var ar = anchorEl.getBoundingClientRect();
   var ir = innerEl.getBoundingClientRect();
-  dd.style.left = (ar.left - ir.left) + 'px';
+  var w = dd.offsetWidth || 244;
+  var left = ar.left - ir.left;
+  if (ir.width > w + 16) left = Math.max(6, Math.min(left, ir.width - w - 6));
+  dd.style.left = left + 'px';
   dd.style.top  = (ar.bottom - ir.top + 5) + 'px';
-  dd.style.minWidth = Math.max(132, Math.round(ar.width)) + 'px';
+  if (!dd.classList.contains('presetmode'))
+    dd.style.minWidth = Math.max(82, Math.round(ar.width)) + 'px';
 }
 
 function openPresetMenu() {
   closeSavePop();   /* 与保存窗互斥：开菜单先收起保存窗 */
+  dd.className = 'dd presetmode on';
   dd.innerHTML = '';
 
-  function section(title) {
-    var h = document.createElement('div');
-    h.className = 'ddsec'; h.textContent = title; dd.appendChild(h);
-  }
-  function factoryFolder(f) {
-    var keys = Object.keys(PRESETS).filter(function (k) {
-      return (PRESETS[k].folder || '') === f.key;
-    });
-    if (!keys.length) return;
-    section(f.name);
-    keys.forEach(function (k) {
-      dd.appendChild(ddRow(k, 'factory', function () { loadFactory(k); }, null));
-    });
-  }
-  section('FACTORY');
-  FACTORY_FOLDERS.forEach(factoryFolder);
+  var bar = document.createElement('div');
+  bar.className = 'ddsearch';
+  var q = document.createElement('input');
+  q.type = 'text'; q.placeholder = 'Search presets…'; q.spellcheck = false;
+  q.value = MENU_QUERY;
+  bar.appendChild(q);
+  dd.appendChild(bar);
 
-  var uk = Object.keys(USER);
-  if (uk.length) {
-    section('USER');
-    var userFolders = {};
-    uk.forEach(function (k) {
-      var f = userFolderOf(k) || 'Unsorted';
-      (userFolders[f] = userFolders[f] || []).push(k);
-    });
-    Object.keys(userFolders).forEach(function (f) {
-      if (f !== 'Unsorted') section(f);
-      userFolders[f].forEach(function (k) {
-        dd.appendChild(ddRow(k, 'user', function () { loadUser(k); }, function () {
-          var delFolder = userFolderOf(k) || '';
-          delete USER[k];
-          delete USER_FOLDERS[k];
-          writeUser(USER); writeUserFolders(USER_FOLDERS);
-          if (NATIVE && NATIVE.emitEvent)
-            NATIVE.emitEvent('presetDelete', [userLabel(k), delFolder]);
-          if (CUR_KIND === 'user' && CUR_PRESET === k) { CUR_KIND = 'factory'; }
-        }));
-      });
-    });
+  var body = document.createElement('div');
+  body.className = 'ddbody';
+  dd.appendChild(body);
+
+  /* 底栏：不随内容滚走 */
+  var foot = document.createElement('div');
+  foot.className = 'ddfoot';
+  function footBtn(label, wide, fn) {
+    var b = document.createElement('button');
+    b.className = 'ddact' + (wide ? ' wide' : '');
+    b.textContent = label;
+    b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+    foot.appendChild(b);
+    return b;
   }
-
-  var sep = document.createElement('div');
-  sep.className = 'ddsep';
-  dd.appendChild(sep);
-
-  var act = document.createElement('button');
-  act.className = 'ddact';
-  act.textContent = 'Save as new…';
-  act.addEventListener('click', function (e) {
-    e.stopPropagation();
-    closeDD();
-    openSavePop('new');
+  footBtn('Save as new…', true, function () { closeDD(); openSavePop('new'); });
+  footBtn('New folder…', false, function () {
+    var nv = window.prompt('New folder name (use / to nest)', '');
+    if (nv == null) return;
+    nv = normFolder(nv);
+    if (!nv) return;
+    addEmptyFolder(nv);
+    delete FOLD[nv];
+    MENU_QUERY = '';
+    openPresetMenu();
   });
-  dd.appendChild(act);
-
-  var of = document.createElement('button');
-  of.className = 'ddact';
-  of.textContent = 'Open Preset Folder';
-  of.addEventListener('click', function (e) {
-    e.stopPropagation();
+  footBtn('Open Folder', false, function () {
     closeDD();
     if (NATIVE && NATIVE.emitEvent) {
       NATIVE.emitEvent('openPresetFolder', {});
@@ -4108,11 +4720,174 @@ function openPresetMenu() {
       flashPresetToast('No preset folder in the browser preview. Open it from inside the plugin.');
     }
   });
-  dd.appendChild(of);
+  dd.appendChild(foot);
+
+  /* 工厂树 / 用户树，每次现建，节点里只放引用 */
+  function buildFactory() {
+    var root = { path: '', folders: {}, presets: [] };
+    Object.keys(PRESETS).forEach(function (k) {
+      treeInsert(root, PRESETS[k].folder || '', { key: k, name: k, kind: 'factory' });
+    });
+    sortTree(root);
+    return root;
+  }
+  function buildUser() {
+    var root = { path: '', folders: {}, presets: [] };
+    Object.keys(USER).forEach(function (k) {
+      treeInsert(root, userFolderOf(k), { key: k, name: userLabel(k), kind: 'user' });
+    });
+    EMPTY_FOLDERS.forEach(function (p) { treeInsert(root, p, null); });
+    sortTree(root);
+    return root;
+  }
+
+  function delUserPreset(key, kind) {
+    return function () {
+      var delFolder = userFolderOf(key);
+      delete USER[key];
+      delete USER_FOLDERS[key];
+      writeUser(USER); writeUserFolders(USER_FOLDERS);
+      if (NATIVE && NATIVE.emitEvent)
+        NATIVE.emitEvent('presetDelete', [userLabel(key), delFolder]);
+      if (CUR_KIND === 'user' && CUR_PRESET === key) { CUR_KIND = 'factory'; CUR_PRESET = 'Init'; }
+    };
+  }
+
+  function renderNode(node, depth, kind, out) {
+    Object.keys(node.folders).forEach(function (k) {
+      var ch = node.folders[k];
+      out.appendChild(foldRow(ch.path, depth, countIn(ch), kind === 'user', kind));
+      if (FOLD[ch.path] === false) renderNode(ch, depth + 1, kind, out);
+    });
+    node.presets.forEach(function (it) {
+      if (!it) return;
+      var row = ddRow(it.key, kind,
+        function () { kind === 'user' ? loadUser(it.key) : loadFactory(it.key); },
+        kind === 'user' ? delUserPreset(it.key, kind) : null);
+      row.style.paddingLeft = (6 + depth * 11) + 'px';
+      out.appendChild(row);
+    });
+  }
+
+  /* 只重填内容区，搜索框本身不重建 —— 不然每敲一个字光标都会跳 */
+  function fillBody() {
+    body.innerHTML = '';
+    var needle = MENU_QUERY.trim().toLowerCase();
+
+    if (needle) {
+      var hits = [];
+      function scan(node, kind) {
+        Object.keys(node.folders).forEach(function (k) { scan(node.folders[k], kind); });
+        node.presets.forEach(function (it) {
+          if (!it) return;
+          var hay = (it.name + ' ' + (node.path || '')).toLowerCase();
+          if (hay.indexOf(needle) >= 0) hits.push({ it: it, kind: kind, path: node.path });
+        });
+      }
+      scan(buildFactory(), 'factory');
+      scan(buildUser(), 'user');
+
+      if (!hits.length) {
+        var none = document.createElement('div');
+        none.className = 'ddnone';
+        none.textContent = 'Nothing matches \u201c' + MENU_QUERY.trim() + '\u201d';
+        body.appendChild(none);
+      }
+      hits.slice(0, 60).forEach(function (h) {
+        var row = ddRow(h.it.key, h.kind,
+          function () { h.kind === 'user' ? loadUser(h.it.key) : loadFactory(h.it.key); },
+          h.kind === 'user' ? delUserPreset(h.it.key, h.kind) : null);
+        if (h.path) {
+          var tag = document.createElement('span');
+          tag.className = 'ddtag';
+          tag.textContent = folderTitle(h.path).split(' ')[0];
+          row.insertBefore(tag, row.firstChild);
+        }
+        row.style.paddingLeft = '6px';
+        body.appendChild(row);
+      });
+      return;
+    }
+
+    var fRoot = buildFactory();
+    if (Object.keys(fRoot.folders).length) {
+      var fh = document.createElement('div');
+      fh.className = 'ddsec'; fh.textContent = 'FACTORY';
+      body.appendChild(fh);
+      renderNode(fRoot, 0, 'factory', body);
+    }
+
+    var uRoot = buildUser();
+    if (Object.keys(uRoot.folders).length || uRoot.presets.length) {
+      var uh = document.createElement('div');
+      uh.className = 'ddsec'; uh.textContent = 'USER';
+      body.appendChild(uh);
+      renderNode(uRoot, 0, 'user', body);
+    } else {
+      var hint = document.createElement('div');
+      hint.className = 'ddnone';
+      hint.style.whiteSpace = 'pre-line';
+      hint.textContent = 'No user presets yet \u2014\nsave one with the arrow next to the name.';
+      body.appendChild(hint);
+    }
+  }
+
+  fillBody();
+
+  q.addEventListener('input', function () { MENU_QUERY = q.value; fillBody(); });
+  q.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation();
+      if (MENU_QUERY) { MENU_QUERY = ''; q.value = ''; fillBody(); }
+      else closeDD();
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      var first = body.querySelector('.ddrow button');
+      if (first) first.click();
+    }
+  });
 
   placeDD(presetBar);
 }
 
+function escAttr(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+                  .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function normFolder(s) {
+  return String(s || '').replace(/^\/+|\/+$/g, '').replace(/\/{2,}/g, '/');
+}
+/* 保存窗的文件夹下拉：列出用户已有的所有路径（含空壳），按层级缩进 */
+function folderOptionsHtml() {
+  var set = {};
+  Object.keys(USER_FOLDERS).forEach(function (k) {
+    var f = normFolder(USER_FOLDERS[k]);
+    if (!f) return;
+    set[f] = 1;
+    /* 顺手把各级父路径也列出来，便于往中间塞 */
+    var segs = f.split('/'), acc = '';
+    segs.forEach(function (sg) { acc = acc ? acc + '/' + sg : sg; set[acc] = 1; });
+  });
+  EMPTY_FOLDERS.forEach(function (f) {
+    f = normFolder(f);
+    if (!f) return;
+    var segs = f.split('/'), acc = '';
+    segs.forEach(function (sg) { acc = acc ? acc + '/' + sg : sg; set[acc] = 1; });
+  });
+  var list = Object.keys(set);
+  list.sort(function (a, b) {
+    return folderRank(a) - folderRank(b) || a.localeCompare(b);
+  });
+  var html = '<option value="">Unsorted</option>';
+  list.forEach(function (f) {
+    var depth = f.split('/').length - 1;
+    var indent = new Array(depth + 1).join('\u00a0\u00a0');
+    var leaf = f.slice(f.lastIndexOf('/') + 1);
+    html += '<option value="' + escAttr(f) + '">' + indent + escAttr(leaf) + '</option>';
+  });
+  return html;
+}
 function openSavePop(mode) {
   closeDD();        /* 与 Preset 菜单互斥：开保存窗先收起菜单 */
   savePop.dataset.mode = mode;
@@ -4120,26 +4895,21 @@ function openSavePop(mode) {
   var pr = presetBar.getBoundingClientRect();
   savePop.style.left = Math.round(pr.left - ir.left + pr.width / 2 - 98) + 'px';
   savePop.style.top  = Math.round(pr.bottom - ir.top + 5) + 'px';
+  savePop.classList.remove('fxpop'); void savePop.offsetWidth; savePop.classList.add('fxpop');
   savePop.classList.add('on');
   var fs = document.getElementById('saveFolder');
   if (fs) {
-    var names = {};
-    Object.keys(USER_FOLDERS).forEach(function (k) { if (USER_FOLDERS[k]) names[USER_FOLDERS[k]] = 1; });
-    var html = '<option value="">Unsorted</option>';
-    Object.keys(names).forEach(function (f) {
-      html += '<option value="' + f + '">' + f + '</option>';
-    });
-    html += '<option value="__new__">+ New folder…</option>';
-    fs.innerHTML = html;
-    var cur = mode === 'overwrite' ? userFolderOf(CUR_PRESET) : '';
+    fs.innerHTML = folderOptionsHtml() + '<option value="__new__">+ New folder…</option>';
+    var cur = mode === 'overwrite' ? normFolder(userFolderOf(CUR_PRESET)) : '';
     fs.value = cur || '';
+    if (fs.selectedIndex < 0) fs.value = '';
   }
   saveName.value = (mode === 'overwrite') ? userLabel(CUR_PRESET) : '';
   saveName.focus();
   saveName.select();
 }
 function closeSavePop() {
-  savePop.classList.remove('on');
+  savePop.classList.remove('on','fxpop');
   saveName.blur();
 }
 function flashSave() {
@@ -4151,11 +4921,18 @@ function commitSave() {
   var n = saveName.value.trim();
   if (!n) { saveName.focus(); return; }
   var fsel = document.getElementById('saveFolder');
-  var fv = fsel ? fsel.value : '';
+  var fv = fsel ? normFolder(fsel.value) : '';
   if (fv === '__new__') {
-    fv = window.prompt('New folder name');
-    if (!fv) fv = '';
+    fv = normFolder(window.prompt('New folder name (use / to nest)') || '');
+    if (fv) addEmptyFolder(fv);
   }
+  /* 名字里也能写 A/B，等于同时指定文件夹 */
+  n = normFolder(n);
+  if (n.indexOf('/') >= 0) {
+    fv = normFolder(fv ? fv + '/' + n.slice(0, n.lastIndexOf('/')) : n.slice(0, n.lastIndexOf('/')));
+    n = n.slice(n.lastIndexOf('/') + 1);
+  }
+  if (!n) { saveName.focus(); return; }
   var key = userKey(n, fv);
   USER[key] = captureState();
   USER_FOLDERS[key] = fv;
@@ -4164,7 +4941,7 @@ function commitSave() {
     NATIVE.emitEvent('presetWrite', [n, fv, JSON.stringify(USER[key])]);
   CUR_PRESET = key;
   CUR_KIND = 'user';
-  setPresetLabel(n);
+  markPresetClean(n);
   closeSavePop();
   flashSave();
 }
@@ -4212,16 +4989,16 @@ function captureState() {
   for (var i = 0; i < NB; i++) curve[i] = limits[i];
   return {
     bypass: bypassBtn.classList.contains('on') ? 1 : 0,
-    carrier: CARRIER, cin: CARIN, resyn: RESYNM, enh: ENHANCE,
-    ncol: NCOL, ctilt: CTILT, chp: CHP, clp: CLP, cmix: CMIX, phase: PHASE,
+    carrier: CARRIER, cin: CARIN, resyn: RESYNM, enh: ENHANCE, lean: LEAN,
+    ctilt: CTILT, chp: CHP, clp: CLP, cmix: CMIX, phase: PHASE,
     form: FORM, stran: STRAN, ssmooth: SSMOOTH, ctrim: CTRIM,
     mode: MODE, mhp: MHP, mlp: MLP, mtrim: MTRIM,
     lo: RNG_LO, hi: RNG_HI, bw: BW, depth: DEPTH, sp: SPACING,
     gate: GATE, gslope: GSLOPE, out: OUTDB, vint: MODE_VINT,
     mix: MIX, atk: ATK, rel: REL, tilt: TILT.db, lvt: LVT.db,
-    mtcol: MTILT, mncol: MNCOL,
-    engine: ENGINE, fft: FFT_N,
-    unv: UNV, uspd: UNVP.spd, usens: UNVP.sens, urepl: UNVP.repl,
+    mtcol: MTILT,
+    engine: ENGINE, fft: FFT_N, bandN: BAND_N,
+    unv: UNV, uspd: UNVP.spd, usens: UNVP.sens, urepl: UNVP.repl, usrc: UNVP.src,
     lfo: { on: LFO.on, shape: LFO.shape, rate: LFO.rate, dep: LFO.dep, spread: LFO.spread, frozen: LFO.frozen },
     chr: { state: chrState.slice(), preset: chrPreset },
     curve: curve
@@ -4238,7 +5015,8 @@ function applyState(s) {
   }
 
   CARRIER = s.carrier; CARIN = s.cin; RESYNM = s.resyn; ENHANCE = s.enh;
-  NCOL = s.ncol; CTILT = s.ctilt; CHP = s.chp; CLP = s.clp; CMIX = s.cmix;
+  LEAN = !!s.lean;
+  CTILT = s.ctilt; CHP = s.chp; CLP = s.clp; CMIX = s.cmix;
   PHASE = s.phase;
   FORM = s.form; STRAN = s.stran; SSMOOTH = s.ssmooth; CTRIM = s.ctrim;
   MODE = s.mode; MHP = s.mhp; MLP = s.mlp; MTRIM = s.mtrim;
@@ -4246,10 +5024,11 @@ function applyState(s) {
   GATE = s.gate; GSLOPE = s.gslope; OUTDB = s.out; MODE_VINT = s.vint;
   MIX = s.mix; ATK = s.atk; REL = s.rel;
   TILT.db = s.tilt; LVT.db = s.lvt;
-  MTILT = s.mtcol; MNCOL = s.mncol;
+  MTILT = s.mtcol;
   if (s.engine) ENGINE = s.engine;
   if (s.fft) FFT_N = s.fft;
-  UNV = s.unv; UNVP.spd = s.uspd; UNVP.sens = s.usens; UNVP.repl = s.urepl;
+  if (s.bandN) BAND_N = Math.max(4, Math.min(80, s.bandN | 0));
+  UNV = s.unv; UNVP.spd = s.uspd; UNVP.sens = s.usens; UNVP.repl = s.urepl; UNVP.src = s.usrc || 0;
   LFO.on = s.lfo.on; LFO.shape = s.lfo.shape; LFO.rate = s.lfo.rate;
   LFO.dep = s.lfo.dep; LFO.spread = s.lfo.spread; LFO.frozen = s.lfo.frozen;
 
@@ -4282,9 +5061,26 @@ function captureScene() {
   return {
     p: captureState(),
     ab: { slot: AB.slot, A: AB.A, B: AB.B },
-    preset: CUR_PRESET, kind: CUR_KIND
+    preset: CUR_PRESET, kind: CUR_KIND,
+    base: PRESET_BASE, label: PRESET_LABEL
   };
 }
+/* 预设"干净"基线：只比较声音参数，排除演奏态(bypass/freeze/solo/mix 之类之外
+   的动态量)——这里直接用 captureState，它本就是纯参数快照，不含电平/相位/时间。
+   曲线 80ms 上报时会 round 到 0.5 dB，回灌再 dbToLimit 会带回微小量化差，
+   所以指纹里的曲线也按同样的 0.5 dB 量化，避免重开后无故显示 *。 */
+function presetFingerprint() {
+  var s = captureState();
+  /* 演奏态不算"改预设"：bypass / LFO 冻结拨一下不该让名字挂 * */
+  delete s.bypass;
+  if (s.lfo) delete s.lfo.frozen;
+  var c = new Array(s.curve.length);
+  for (var i = 0; i < s.curve.length; i++)
+    c[i] = Math.round(limitToDb(s.curve[i]) * 2) / 2;
+  s.curve = c;
+  return JSON.stringify(s);
+}
+
 function applyScene(s) {
   if (!s) return;
   if (s.ab) {
@@ -4292,11 +5088,15 @@ function applyScene(s) {
     AB.A = s.ab.A || null; AB.B = s.ab.B || null;
     paintAB();
   }
+  /* 先恢复身份与基线，再灌参数：paint 时拿到的才是该场景的基准 */
   if (s.preset != null) {
     CUR_PRESET = s.preset; CUR_KIND = s.kind || 'factory';
-    setPresetLabel(CUR_KIND === 'user' ? userLabel(CUR_PRESET) : CUR_PRESET);
+    PRESET_BASE  = s.base != null ? s.base : null;
+    PRESET_LABEL = s.label || (CUR_KIND === 'user' ? userLabel(CUR_PRESET) : CUR_PRESET);
   }
   if (s.p) applyState(s.p);
+  PRESET_DIRTY = !!(PRESET_BASE && presetFingerprint() !== PRESET_BASE);
+  paintPresetLabel(PRESET_DIRTY);
 }
 
 function paintAB() {
@@ -4536,11 +5336,43 @@ window.addEventListener('resize', function () {
   render();
 });
 
+/* 全局焦点信号：任何地方（含双击进入输入）都能通知原生层抢/让焦点 */
+function lattisuFocusSignal(name, payload) {
+  var b = (window.__JUCE__ && window.__JUCE__.backend);
+  if (b && b.emitEvent) b.emitEvent(name, payload || {});
+}
+/* 是否在打字：只有"非只读的文本输入"聚焦才算。
+   原生层每帧据此守门——不在打字就持续把焦点让给宿主（空格归 DAW transport）。 */
+function lattisuWantsKeys() {
+  var el = document.activeElement;
+  if (!el) return false;
+  if (el.tagName === 'INPUT' && !el.readOnly) return true;
+  if (el.tagName === 'TEXTAREA' && !el.readOnly) return true;
+  return !!el.isContentEditable;
+}
+window.__LATTISU_REPORT_KEYS__ = function () {
+  lattisuFocusSignal('wantKeys', { want: lattisuWantsKeys() ? 1 : 0 });
+};
 var NATIVE = (window.__JUCE__ && window.__JUCE__.backend) ? window.__JUCE__.backend : null;
 if (NATIVE) {
   document.documentElement.classList.add('embed');
   /* embed 切换会触发 flex 重排，画布初次是按网页布局量的；重排后再量一次 */
   requestAnimationFrame(function () { resizeCanvas(); mxResize(); render(); });
+
+  /* 键盘焦点采用「原生守门」：前端只上报是否在打字，抢/让完全交给原生每帧处理。
+     这样不依赖任何点击时序——旋钮 preventDefault、AppKit 延迟设 first responder
+     都无法绕过，只要不在输入框打字，空格一定归宿主 transport。 */
+  function reportKeys() { window.__LATTISU_REPORT_KEYS__(); }
+  document.addEventListener('focusin', function () { setTimeout(reportKeys, 0); }, true);
+  document.addEventListener('focusout', function () { setTimeout(reportKeys, 0); }, true);
+  /* readOnly 会在 dblclick/blur 时切换，这些输入/失焦也顺带上报 */
+  document.addEventListener('input', reportKeys, true);
+
+  /* 初始 + 延后各报一次，覆盖 JUCE 初次把焦点塞给 WebView 的时间窗 */
+  reportKeys();
+  setTimeout(reportKeys, 600);
+
+  /* 不在这里拦空格：空格交给宿主 transport；只在非打字时收起 WebView 焦点。 */
 }
 
 function limitToDb(lim) {
@@ -4586,6 +5418,7 @@ if (NATIVE) {
     }
     if (s.resynth != null) RESYNM = (s.resynth | 0) === 0 ? 'Cross' : 'Sine';
     if (s.enhance != null) ENHANCE = (s.enhance | 0) !== 0;
+    if (s.lean != null) LEAN = (s.lean | 0) !== 0;
     if (s.carHP != null) CHP = s.carHP;
     if (s.carLP != null) CLP = s.carLP;
     if (s.carTrim != null) CTRIM = s.carTrim;
@@ -4630,6 +5463,7 @@ if (NATIVE) {
     if (s.unvSpeed != null) UNVP.spd = s.unvSpeed;
     if (s.unvSens != null) UNVP.sens = s.unvSens;
     if (s.unvDepth != null) UNVP.repl = s.unvDepth;
+    if (s.unvSource != null) UNVP.src = s.unvSource | 0;
 
     if (s.lfoOn != null) LFO.on = (s.lfoOn | 0) !== 0;
     if (s.lfoShape != null) LFO.shape = SHAPE_INDEX[s.lfoShape | 0] || 'sin';
@@ -4662,6 +5496,12 @@ if (NATIVE) {
     if (s.freeze != null) setFrozen((s.freeze | 0) !== 0);
     if (s.solo != null) setSolo(s.solo | 0);
 
+    /* band 模式：band 数必须随状态恢复。否则界面重开后 BAND_N 停在初始 20，
+       applyEngineUI 会拿它把刚从 curve 恢复的柱数砍回 20——这正是"关窗再开
+       bands 变回 Init"的根因；随后 80ms snapshot 还会把错的 20 写回宿主存盘。 */
+    if (ENGINE === 'band' && s.bands != null)
+      BAND_N = Math.max(4, Math.min(80, s.bands | 0));
+
     var n = (s.curve && s.curve.length) ? s.curve.length : NB;
     if (n !== NB) setCount(n);
     applyEngineUI();
@@ -4677,6 +5517,21 @@ if (NATIVE) {
       for (var i = 0; i < NB && i < s.curve.length; i++)
         limits[i] = dbToLimit(s.curve[i]);
     }
+
+    /* 预设身份 + 干净基线随工程恢复：名字、类别、"干净时"的指纹。
+       这样重开界面后预设名不会退回 Init，改动过的仍带 *。 */
+    if (s.presetMeta) {
+      try {
+        var pm = (typeof s.presetMeta === 'string') ? JSON.parse(s.presetMeta) : s.presetMeta;
+        if (pm && pm.name != null) {
+          CUR_PRESET  = String(pm.name);
+          CUR_KIND    = pm.kind === 'user' ? 'user' : 'factory';
+          PRESET_BASE = pm.base || null;
+          PRESET_LABEL = pm.label || (CUR_KIND === 'user' ? userLabel(CUR_PRESET) : CUR_PRESET);
+        }
+      } catch (e) {}
+    }
+    paintPresetLabel();
 
     /* A/B 槽位随工程恢复：只还原槽内容与当前槽，当前参数上面已按宿主状态设好 */
     if (s.abSlots) {
@@ -4754,6 +5609,12 @@ if (NATIVE) {
 
     if (!synced) return;
 
+    /* 实时脏标记：参数一偏离预设基线，名字后就挂 *，拨回基线自动消失 */
+    if (PRESET_BASE) {
+      var nowDirty = presetFingerprint() !== PRESET_BASE;
+      if (nowDirty !== PRESET_DIRTY) { PRESET_DIRTY = nowDirty; paintPresetLabel(nowDirty); }
+    }
+
     var G = Math.min(NB, 80);
 
     var o = {
@@ -4777,6 +5638,7 @@ if (NATIVE) {
       carrierIn: carInIdx(),
       resynth: rsIdx(),
       enhance: ENHANCE ? 1 : 0,
+      lean: LEAN ? 1 : 0,
       carHP: Math.round(CHP),
       carLP: Math.round(CLP),
       carTrim: Math.round(CTRIM * 10) / 10,
@@ -4808,6 +5670,7 @@ if (NATIVE) {
       unvSpeed: UNVP.spd,
       unvSens: UNVP.sens,
       unvDepth: UNVP.repl,
+      unvSource: UNVP.src,
       /* Character 三轴：字段名对齐 APVTS，applySnapshot 会当参数写下去 */
       character: chrPreset === 'origin' ? 0 : (chrPreset === 'nuance' ? 2 : 1),
       separation: chrState[0],
@@ -4834,6 +5697,64 @@ if (NATIVE) {
     if (v) { v.classList.add('off'); setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, 900); }
   }, 260);
 }
+</script>
+
+<script>
+/* 独立监听光带：两条相隔半周的拖尾光带沿模块边框巡航 */
+(function(){
+  var cfg=[], started=false, t0=performance.now(), PERIOD=7000;
+  function setup(){
+    cfg=[];
+    ['carMod','modBlock','stage'].forEach(function(id){
+      var mod=document.getElementById(id); if(!mod) return;
+      var svg=mod.querySelector('.sfSvg'); if(!svg) return;
+      var w=mod.clientWidth||300, h=mod.clientHeight||150, pad=2, rx=9;
+      svg.setAttribute('viewBox','0 0 '+w+' '+h);
+      var rects=Array.prototype.slice.call(svg.querySelectorAll('rect'));
+      rects.forEach(function(r){
+        r.setAttribute('x',pad); r.setAttribute('y',pad);
+        r.setAttribute('width',Math.max(1,w-pad*2));
+        r.setAttribute('height',Math.max(1,h-pad*2));
+        r.setAttribute('rx',rx);
+      });
+      var bw=w-pad*2, bh=h-pad*2;
+      // 圆角矩形真实周长 = 2(bw+bh) - 8rx + 2PI*rx
+      var P=2*(bw+bh)-(8-2*Math.PI)*rx;
+      var Lmax=Math.max(70,Math.round(P*0.16));
+      var all=svg.querySelectorAll('.sfL'), half=Math.floor(all.length/2), groups=[[],[]];
+      for(var i=0;i<all.length;i++) groups[i<half?0:1].push(all[i]);
+      var g={groups:groups,P:P,Lmax:Lmax};
+      cfg.push(g);
+      for(var s2=0;s2<2;s2++) setPos(g,s2,s2*0.5*P,1);
+    });
+  }
+  function setPos(g,s,c,breath){
+    var arr=g.groups[s], n=arr.length;
+    for(var k=0;k<n;k++){
+      var t=k/(n-1);                       // 0=尾 1=头
+      var L=Math.max(8,Math.round(g.Lmax*(0.10+0.90*t)));
+      var r=arr[k];
+      r.setAttribute('stroke-dasharray', L+' '+(g.P-L));
+      r.setAttribute('stroke-dashoffset', (L-c).toFixed(1));
+      r.setAttribute('stroke-width', (1.2+1.8*t).toFixed(2));
+      r.setAttribute('opacity', (Math.pow(t,1.6)*breath).toFixed(3));
+      if(k===n-1) r.setAttribute('filter','drop-shadow(0 0 3px rgb(var(--c)))');
+      else r.removeAttribute('filter');
+    }
+  }
+  function tick(now){
+    var base=((now-t0)%PERIOD)/PERIOD;
+    var p=(typeof window.__sfPhase==='number')?window.__sfPhase:base;
+    // 缓慢柔和的明暗起伏，约 5.6s 一个来回
+    var breath=0.66+0.34*(0.5+0.5*Math.sin(now/890));
+    for(var i=0;i<cfg.length;i++) for(var s=0;s<2;s++) setPos(cfg[i],s,(p+s*0.5)*cfg[i].P,breath);
+    requestAnimationFrame(tick);
+  }
+  function start(){if(started)return;started=true;setup();requestAnimationFrame(tick);}
+  if(document.readyState!=='loading') setTimeout(start,40);
+  else document.addEventListener('DOMContentLoaded',function(){setTimeout(start,40);});
+  setTimeout(start,300);
+})();
 </script>
 </body>
 </html>

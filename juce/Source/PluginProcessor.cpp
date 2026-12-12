@@ -25,6 +25,7 @@ LucidVocoderProcessor::LucidVocoderProcessor()
     pLfoSpr = apvts.getRawParameterValue ("lfoSpread");
     pLfoPhs = apvts.getRawParameterValue ("lfoPhase");
     pLfoFrz = apvts.getRawParameterValue ("lfoFreeze");
+    pLean   = apvts.getRawParameterValue ("lean");
     pCarSrc = apvts.getRawParameterValue ("carrierSrc");
     pCarIn  = apvts.getRawParameterValue ("carrierIn");
     pResyn  = apvts.getRawParameterValue ("resynth");
@@ -61,6 +62,7 @@ LucidVocoderProcessor::LucidVocoderProcessor()
     pUnvSpd = apvts.getRawParameterValue ("unvSpeed");
     pUnvSns = apvts.getRawParameterValue ("unvSens");
     pUnvDep = apvts.getRawParameterValue ("unvDepth");
+    pUnvSrc = apvts.getRawParameterValue ("unvSource");
 
     pChar   = apvts.getRawParameterValue ("character");
     pSep    = apvts.getRawParameterValue ("separation");
@@ -113,6 +115,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout LucidVocoderProcessor::creat
     params.push_back (std::make_unique<AudioParameterChoice> ("resynth", "Resynthesis",
                         StringArray { "Cross", "Sine" }, 0));
     params.push_back (std::make_unique<AudioParameterBool> ("enhance", "Enhance", false));
+    /* 同源精简：双边 Internal 时旁路电平锚定 / Enhance / 共振峰，走近恒等路径。
+       默认关 —— 老工程升级进来声音不变。前端只在双边 Internal 时露出开关。 */
+    params.push_back (std::make_unique<AudioParameterBool> ("lean", "Same-Source Lean", false));
     params.push_back (std::make_unique<AudioParameterFloat> ("carHP", "Carrier Low Cut",
                         NormalisableRange<float> (20.0f, 2000.0f, 1.0f, 0.4f), 80.0f));
     params.push_back (std::make_unique<AudioParameterFloat> ("carLP", "Carrier High Cut",
@@ -192,6 +197,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout LucidVocoderProcessor::creat
                         NormalisableRange<float> (0.0f, 100.0f, 1.0f), 50.0f));
     params.push_back (std::make_unique<AudioParameterFloat> ("unvDepth", "Unvoiced Depth",
                         NormalisableRange<float> (0.0f, 100.0f, 1.0f), 70.0f));
+    params.push_back (std::make_unique<AudioParameterChoice> ("unvSource", "Unvoiced Source",
+                        juce::StringArray { "Noise", "Mod" }, 0));
 
     /* 电平曲线不在这里：它由界面画、存在插件状态里（见 getStateInformation）。
        参数表只留真正能旋、能自动化的东西。 */
@@ -260,6 +267,7 @@ void LucidVocoderProcessor::pushToEngine()
     engine.setLfoPhase (pLfoPhs->load() / 360.0f);
     engine.setLfoFreeze (pLfoFrz->load() > 0.5f);
 
+    engine.setLean (pLean->load() > 0.5f);
     engine.setCarrierType ((int) pCarSrc->load());
     engine.setCarrierInput ((int) pCarIn->load());
     engine.setResynthMode ((int) pResyn->load());
@@ -293,6 +301,7 @@ void LucidVocoderProcessor::pushToEngine()
     engine.setUnvoicedSpeed (pUnvSpd->load() * 0.01f);
     engine.setUnvoicedSens (pUnvSns->load() * 0.01f);
     engine.setUnvoicedDepth (pUnvDep->load() * 0.01f);
+    engine.setUnvoicedSource ((int) pUnvSrc->load());
 
     /* 三根取向。character 不进引擎 —— 它只决定界面上亮哪一格。 */
     engine.setSeparation ((int) pSep->load());
@@ -383,6 +392,16 @@ void LucidVocoderProcessor::setABSlots (const juce::String& json)
         apvts.state.removeProperty ("abSlots", nullptr);
 }
 
+void LucidVocoderProcessor::setPresetMeta (const juce::String& json)
+{
+    /* 预设身份（名字 / 类别 / 干净指纹）随工程存盘，重开界面还原，
+       这样预设名不会退回 Init，改过的参数仍带 *。 */
+    if (json.isNotEmpty())
+        apvts.state.setProperty ("presetMeta", json, nullptr);
+    else
+        apvts.state.removeProperty ("presetMeta", nullptr);
+}
+
 juce::var LucidVocoderProcessor::makeSnapshot() const
 {
     auto* obj = new juce::DynamicObject();
@@ -407,6 +426,7 @@ juce::var LucidVocoderProcessor::makeSnapshot() const
     obj->setProperty ("carrierIn",    (int) pCarIn->load());
     obj->setProperty ("resynth",      (int) pResyn->load());
     obj->setProperty ("enhance",      pEnh->load() > 0.5f ? 1 : 0);
+    obj->setProperty ("lean",         pLean->load() > 0.5f ? 1 : 0);
     obj->setProperty ("carHP",        pCarHp->load());
     obj->setProperty ("carLP",        pCarLp->load());
     obj->setProperty ("carTrim",      pCarTr->load());
@@ -439,6 +459,7 @@ juce::var LucidVocoderProcessor::makeSnapshot() const
     obj->setProperty ("unvSpeed",  pUnvSpd->load());
     obj->setProperty ("unvSens",   pUnvSns->load());
     obj->setProperty ("unvDepth",  pUnvDep->load());
+    obj->setProperty ("unvSource", pUnvSrc->load());
 
     obj->setProperty ("character",  (int) pChar->load());
     obj->setProperty ("separation", (int) pSep->load());
@@ -465,6 +486,13 @@ juce::var LucidVocoderProcessor::makeSnapshot() const
         const juce::String ab = apvts.state.getProperty ("abSlots").toString();
         if (ab.isNotEmpty())
             obj->setProperty ("abSlots", ab);
+    }
+
+    /* 预设身份 + 干净基线回灌；老工程没存过时前端保持 Init */
+    {
+        const juce::String pm = apvts.state.getProperty ("presetMeta").toString();
+        if (pm.isNotEmpty())
+            obj->setProperty ("presetMeta", pm);
     }
 
     return juce::var (obj);

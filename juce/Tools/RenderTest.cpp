@@ -196,6 +196,7 @@ struct Rig
     bool  vintage = false;
     float gateDb = -60.0f, outDb = 0.0f;
     float unvAmt = 0.0f, unvSpd = 0.45f, unvSens = 0.5f, unvDep = 0.0f;
+    int   unvSrc = 0;           /* 清音源：0 Noise（默认）, 1 Mod */
     int   engine = 0;           /* 0 STFT 1 滤波组 */
     int   nBands = 20;
 };
@@ -229,6 +230,7 @@ static juce::AudioBuffer<float> renderRig (const Rig& r, juce::AudioBuffer<float
     engine.setUnvoicedSpeed (r.unvSpd);
     engine.setUnvoicedSens (r.unvSens);
     engine.setUnvoicedDepth (r.unvDep);
+    engine.setUnvoicedSource (r.unvSrc);
 
     for (int b = 0; b < 20; ++b)
         engine.setBandGainDb (b, r.gainDb);
@@ -2088,6 +2090,254 @@ int main()
             levelTest (VocoderEngine::EngBand, 0, 0, 2, "FB Cohesive", 0.222);
             levelTest (VocoderEngine::EngFft,  0, 0, 0, "STFT Origin", 0.222);
             levelTest (VocoderEngine::EngBand, 0, 0, 0, "FB Origin",   0.222);
+        }
+    }
+
+    /* =====================================================================
+       AH 同源精简（lean）—— 电平与生效条件
+       双边 Internal 时载波=调制=本轨输入；开精简后只淡出全局电平锚定
+       （Enhance 校准 / 共振峰搬移是全局效果层，lean 一律不碰），
+       输出应更贴近输入（恒等），电平不掉不飘。
+       另外验两件事：非同源时开关不该生效；反复切换不能吐咔哒。
+       ===================================================================== */
+    {
+        auto runLean = [&](bool lean, bool bothInternal, bool fft,
+                           float* outPtr = nullptr, juce::AudioBuffer<float>* outBuf = nullptr)
+        {
+            VocoderEngine e;
+            e.prepare (sr, 512);
+            e.setEngine (fft ? VocoderEngine::EngFft : VocoderEngine::EngBand);
+            e.setFftSize (1024);
+            e.setBandCount (20);
+            e.setMix (1.0f);
+            e.setBandRange (80.0f, 12000.0f);
+            e.setLean (lean);
+
+            if (bothInternal)
+            {
+                /* 载波 Internal = External 档 + 本轨输入；调制 Internal = 外源 + 本轨 */
+                e.setCarrierType (VocoderEngine::CarExternal);
+                e.setCarrierInput (VocoderEngine::SrcInput);
+                e.setModMode (VocoderEngine::ModExternal);
+                e.setModSource (VocoderEngine::SrcInput);
+            }
+            else
+            {
+                /* 载波 Noise —— 非同源，开关应当完全不生效 */
+                e.setCarrierType (VocoderEngine::CarNoise);
+                e.setCarrierInput (VocoderEngine::SrcInput);
+                e.setModMode (VocoderEngine::ModExternal);
+                e.setModSource (VocoderEngine::SrcInput);
+            }
+
+            auto buf = makeTone (sr, 2.0, 220.0, 0.25);
+            processChunked (e, buf, nullptr, 512);
+            const int st = (int) (sr * 0.5);
+            const int len = (int) (sr * 1.0);
+            if (outPtr) *outPtr = rmsOf (buf, st, len);
+            if (outBuf) *outBuf = buf;
+            return rmsOf (buf, st, len);
+        };
+
+        float inRms = 0.0f;
+        {
+            auto raw = makeTone (sr, 2.0, 220.0, 0.25);
+            inRms = rmsOf (raw, (int) (sr * 0.5), (int) (sr * 1.0));
+        }
+        const float fbOff  = runLean (false, true, false);
+        const float fbOn   = runLean (true,  true, false);
+        const float noiseOff = runLean (false, false, false);
+        const float noiseOn  = runLean (true,  false, false);
+        const float fftOff = runLean (false, true, true);
+        const float fftOn  = runLean (true,  true, true);
+
+        std::printf ("AH 同源精简   输入 rms=%.5f\n", inRms);
+        std::printf ("   FB  正常=%.5f 精简=%.5f （差 %+5.2f dB，应≈0 或略升）\n",
+                     fbOff, fbOn, 20.0 * std::log10 (fbOn / juce::jmax (1.0e-9f, fbOff)));
+        std::printf ("   噪声关/开=%.5f/%.5f（非同源，开关应无作用，差 %+5.2f dB）\n",
+                     noiseOff, noiseOn,
+                     20.0 * std::log10 (noiseOn / juce::jmax (1.0e-9f, noiseOff)));
+        std::printf ("   STFT 关/开=%.5f/%.5f（spectrum 不提供精简，应无作用，差 %+5.2f dB）\n",
+                     fftOff, fftOn, 20.0 * std::log10 (fftOn / juce::jmax (1.0e-9f, fftOff)));
+
+        /* 切换连续性：同一引擎中途把 lean 打开，检查切换点附近有没有突变。
+           用分段 rms 的相邻最大跳变衡量 —— 平滑时应该远小于稳态电平。 */
+        {
+            VocoderEngine e;
+            e.prepare (sr, 512);
+            e.setEngine (VocoderEngine::EngBand);
+            e.setFftSize (1024);
+            e.setBandCount (20);
+            e.setMix (1.0f);
+            e.setBandRange (80.0f, 12000.0f);
+            e.setCarrierType (VocoderEngine::CarExternal);
+            e.setCarrierInput (VocoderEngine::SrcInput);
+            e.setModMode (VocoderEngine::ModExternal);
+            e.setModSource (VocoderEngine::SrcInput);
+            e.setLean (false);
+
+            auto buf = makeTone (sr, 2.0, 220.0, 0.25);
+            const int sw = (int) (sr * 1.0);
+            bool toggled = false;
+            const int chunk = 512;
+            for (int i = 0; i < buf.getNumSamples(); i += chunk)
+            {
+                const int n = juce::jmin (chunk, buf.getNumSamples() - i);
+                juce::AudioBuffer<float> slice (1, n);
+                for (int j = 0; j < n; ++j)
+                    slice.setSample (0, j, buf.getSample (0, i + j));
+                e.process (slice, nullptr);
+                for (int j = 0; j < n; ++j)
+                    buf.setSample (0, i + j, slice.getSample (0, j));
+                if (!toggled && i + chunk >= sw) { e.setLean (true); toggled = true; }
+            }
+
+            const auto jumpOf = [&](const juce::AudioBuffer<float>& b)
+            {
+                const auto segs = segments (b, sr, 0.010);
+                double mx = 0.0;
+                for (size_t k = 1; k < segs.size(); ++k)
+                    mx = juce::jmax (mx, (double) std::abs (segs[k] - segs[k - 1]));
+                return mx;
+            };
+            /* 基线：一路完全不切换的同源渲染，波形本身的段间起伏有多大 */
+            juce::AudioBuffer<float> steady;
+            runLean (false, true, false, nullptr, &steady);
+            const double baseJump = jumpOf (steady);
+            const double swJump = jumpOf (buf);
+            std::printf ("   切换跳变 相邻10ms段最大差=%.5f | 不切换基线=%.5f（两者接近即无咔哒）\n",
+                         swJump, baseJump);
+        }
+
+        /* 关键回归：lean 只淡出电平锚定，不能再抹掉 Enhance 校准 / 共振峰搬移。
+           开这两层后，lean 开/关的「带能量形状」（减去整体均值也就是去掉增益差）
+           应当基本一致；若形状差很大，说明佐料又被 lean 淡出了。 */
+        {
+            auto renderFx = [&](bool lean, bool withFx)
+            {
+                VocoderEngine e;
+                e.prepare (sr, 512);
+                e.setEngine (VocoderEngine::EngBand);
+                e.setFftSize (1024);
+                e.setBandCount (20);
+                e.setMix (1.0f);
+                e.setBandRange (80.0f, 12000.0f);
+                e.setCarrierType (VocoderEngine::CarExternal);
+                e.setCarrierInput (VocoderEngine::SrcInput);
+                e.setModMode (VocoderEngine::ModExternal);
+                e.setModSource (VocoderEngine::SrcInput);
+                e.setCarrierEnhance (withFx);
+                e.setFormantSt (withFx ? 5.0f : 0.0f);
+                e.setLean (lean);
+
+                auto buf = makeTone (sr, 2.0, 220.0, 0.25);
+                processChunked (e, buf, nullptr, 512);
+                float bands[20];
+                bandEnergyDb (buf, sr, bands);
+                return std::vector<float> (bands, bands + 20);
+            };
+
+            const auto shapeDiff = [](const std::vector<float>& a, const std::vector<float>& b)
+            {
+                double ma = 0.0, mb = 0.0;
+                for (int i = 0; i < 20; ++i) { ma += a[i]; mb += b[i]; }
+                ma /= 20.0; mb /= 20.0;
+                double err = 0.0;
+                for (int i = 0; i < 20; ++i)
+                    err += std::abs ((a[i] - ma) - (b[i] - mb));
+                return err / 20.0;
+            };
+            /* 对照：不开佐料时 lean 开/关的形状差（只有电平锚定，理论最小） */
+            const double base = shapeDiff (renderFx (false, false), renderFx (true, false));
+            /* 开佐料后：若 lean 仍抹佐料，形状差会明显大于 baseline */
+            const double withFx = shapeDiff (renderFx (false, true), renderFx (true, true));
+            std::printf ("   FX 保留 lean开/关形状差：无佐料=%.3f dB | 开Enhance+formant+5=%.3f dB（差全来自电平锚定；lean 全关时两者→0，佐料未被抹）\n",
+                         base, withFx);
+        }
+    }
+
+    /* ───────────── 清音源 Noise / Mod 电平验证 ───────────── */
+    {
+        std::printf ("\n=== 清音源 Noise/Mod 电平验证 ===\n");
+        const double sr = 48000.0;
+        /* 摩擦音素材：高频噪声门控，能稳定触发清音检测；载波用低频锯齿 */
+        Rig rig;
+        rig.engine = 1; rig.nBands = 20;
+        rig.carrier = 1; rig.carIn = 0;          /* 外源载波 = 本轨 */
+        rig.modMode = 0; rig.modSrc = 0;
+        rig.unvAmt = 100.0f; rig.unvDep = 100.0f; rig.unvSens = 50.0f; rig.unvSpd = 10.0f;
+
+        auto src = makeTone (sr, 3.0, 180.0, 0.7);
+        /* 加一点高频毛刺让平坦度检测判定为清音（近似摩擦音） */
+        for (int i = 0; i < src.getNumSamples(); ++i)
+        {
+            const float s = src.getSample (0, i);
+            src.setSample (0, i, s * 0.5f + 0.35f * std::sin (i * 2.399963));
+        }
+
+        float bandsBuf[20] { 0.0f };
+        rig.unvSrc = 1;  /* Mod（原行为）*/
+        auto outMod  = renderRig (rig, juce::AudioBuffer<float> (src), nullptr, sr, bandsBuf);
+        rig.unvSrc = 0;  /* Noise（新默认）*/
+        auto outNoise = renderRig (rig, juce::AudioBuffer<float> (src), nullptr, sr, bandsBuf);
+
+        rig.unvAmt = 0.0f;  /* 清音关闭，纯声码基准 */
+        auto outOff  = renderRig (rig, juce::AudioBuffer<float> (src), nullptr, sr, bandsBuf);
+
+        const float inRms     = rmsOf (src, (int) (sr * 0.5), (int) (sr * 2.0));
+        const float rmsMod    = rmsOf (outMod,  (int) (sr * 0.5), (int) (sr * 2.0));
+        const float rmsNoise  = rmsOf (outNoise,(int) (sr * 0.5), (int) (sr * 2.0));
+        const float rmsOff    = rmsOf (outOff,  (int) (sr * 0.5), (int) (sr * 2.0));
+        const auto  db = [](float a, float b){ return 20.0 * std::log10 ((double) a / (double) b); };
+
+        std::printf ("   输入 RMS=%.5f | 声码基准=%.5f | Mod 源=%.5f | Noise 源=%.5f\n",
+                     inRms, rmsOff, rmsMod, rmsNoise);
+        std::printf ("   Noise vs Mod 差=%+.2f dB（目标 |差|<1.5 dB）\n", db (rmsNoise, rmsMod));
+        std::printf ("   Noise vs 声码基准 差=%+.2f dB | 峰值 %s 1.0（不爆响）\n",
+                     db (rmsNoise, rmsOff),
+                     outNoise.getMagnitude (0, 0, outNoise.getNumSamples()) <= 1.0f ? "≤" : ">");
+
+        /* 切换咔哒：渲染中途从 Mod 切到 Noise，比较段间跳变与不切换基线 */
+        {
+            VocoderEngine e; e.prepare (sr, 512);
+            e.setEngine (1); e.setBandCount (20);
+            e.setCarrierType (1); e.setCarrierInput (0);
+            e.setModMode (0); e.setModSource (0);
+            e.setMix (1.0f);
+            e.setUnvoicedAmount (1.0f); e.setUnvoicedDepth (1.0f);
+            e.setUnvoicedSens (0.5f); e.setUnvoicedSpeed (0.1f);
+            juce::AudioBuffer<float> buf (src);
+            const int sw = (int) (sr * 1.5);
+            bool toggled = false;
+            e.setUnvoicedSource (1);
+            for (int i = 0; i < buf.getNumSamples(); i += 512)
+            {
+                const int n = juce::jmin (512, buf.getNumSamples() - i);
+                juce::AudioBuffer<float> slice (1, n);
+                for (int j = 0; j < n; ++j) slice.setSample (0, j, buf.getSample (0, i + j));
+                e.process (slice, nullptr);
+                for (int j = 0; j < n; ++j) buf.setSample (0, i + j, slice.getSample (0, j));
+                if (!toggled && i + 512 >= sw) { e.setUnvoicedSource (0); toggled = true; }
+            }
+            const auto jumpOf = [&](const juce::AudioBuffer<float>& b)
+            {
+                const auto segs = segments (b, sr, 0.010);
+                double mx = 0.0;
+                for (size_t k = 1; k < segs.size(); ++k)
+                    mx = juce::jmax (mx, (double) std::abs (segs[k] - segs[k - 1]));
+                return mx;
+            };
+            juce::AudioBuffer<float> steady (src);
+            VocoderEngine e2; e2.prepare (sr, 512);
+            e2.setEngine (1); e2.setBandCount (20);
+            e2.setCarrierType (1); e2.setCarrierInput (0);
+            e2.setModMode (0); e2.setModSource (0); e2.setMix (1.0f);
+            e2.setUnvoicedAmount (1.0f); e2.setUnvoicedDepth (1.0f);
+            e2.setUnvoicedSens (0.5f); e2.setUnvoicedSpeed (0.1f);
+            e2.setUnvoicedSource (0);
+            processChunked (e2, steady, nullptr, 512);
+            std::printf ("   切源跳变=%.5f | 不切换基线=%.5f（接近即无咔哒）\n",
+                         jumpOf (buf), jumpOf (steady));
         }
     }
 

@@ -39,6 +39,9 @@ public:
     /* A/B 两槽内容 + 当前槽（JSON 字符串），存进 ValueTree 随工程保存 */
     void setABSlots (const juce::String& json);
 
+    /* 预设名 + 干净基线：不进参数表，作为 ValueTree 属性随工程存盘 */
+    void setPresetMeta (const juce::String& json);
+
     /* 后端 → 前端：打开编辑器时把当前状态整份送过去 */
     juce::var makeSnapshot() const;
 
@@ -81,6 +84,7 @@ private:
     std::atomic<float>* pLfoSpr = nullptr;
     std::atomic<float>* pLfoPhs = nullptr;
     std::atomic<float>* pLfoFrz = nullptr;
+    std::atomic<float>* pLean   = nullptr;   /* 同源精简：仅双边 Internal 时生效，默认关 */
     std::atomic<float>* pCarSrc = nullptr;
     std::atomic<float>* pCarIn  = nullptr;
     std::atomic<float>* pResyn  = nullptr;
@@ -117,6 +121,7 @@ private:
     std::atomic<float>* pUnvSpd = nullptr;
     std::atomic<float>* pUnvSns = nullptr;
     std::atomic<float>* pUnvDep = nullptr;
+    std::atomic<float>* pUnvSrc = nullptr;   /* 清音源：0 = Noise（默认）, 1 = Mod */
 
     /* 三根取向 + 预设 */
     std::atomic<float>* pChar   = nullptr;

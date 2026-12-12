@@ -1,7 +1,7 @@
 # Lattisu
 
-Lattisu是一款基于 JUCE 8 的声码器插件，当前版本0.99 Alpha。
-支持 macOS（AU / VST3）和 Windows（VST3）。
+Lattisu是一款基于 JUCE 8 的声码器插件，0.99 Beta。
+支持 macOS（AU / VST3 / Standalone）和 Windows（VST3 / Standalone）。
 
 ## 安装
 把插件文件放进系统插件目录，重启宿主。
@@ -19,8 +19,8 @@ AGPL-3.0，见 LICENSE。第三方授权见 NOTICE。
 
 # Lattisu
 
-Lattisu is a vocoder plugin built with JUCE 8, version 0.99 Alpha.
-Available for macOS (AU / VST3) and Windows (VST3).
+Lattisu is a vocoder plugin built with JUCE 8, version 0.99 Beta.
+Available for macOS (AU / VST3 / Standalone) and Windows (VST3 / Standalone).
 
 ## Install
 Place the plugin files in your system plugin folder, then restart your DAW.

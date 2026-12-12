@@ -1,0 +1,29 @@
+Lattisu Vocoder — 安装说明 / Installation Guide
+
+支持 Intel 与 Apple Silicon（Universal 通用架构）。三种格式按需取用。
+Universal binary for Intel and Apple Silicon. Use whichever format you need.
+
+【中文】如何安装
+1. AU（Logic / GarageBand 等）
+   把 Lattisu.component 复制到：
+   ~/Library/Audio/Plug-Ins/Components/
+2. VST3（Ableton / Reaper / Cubase 等）
+   把 Lattisu.vst3 复制到：
+   ~/Library/Audio/Plug-Ins/VST3/
+3. 独立版：把 Lattisu.app 拖进「应用程序」文件夹。
+4. 重启宿主，在插件列表里搜 Lattisu。
+
+Finder 里按 Command + Shift + G，粘贴上面的路径回车即可直达。
+首次打开若提示「身份不明」，右键文件 → 打开 → 再点「打开」即可。
+
+【English】How to install
+1. AU (Logic / GarageBand, etc.): copy Lattisu.component to
+   ~/Library/Audio/Plug-Ins/Components/
+2. VST3 (Ableton / Reaper / Cubase, etc.): copy Lattisu.vst3 to
+   ~/Library/Audio/Plug-Ins/VST3/
+3. Standalone: drag Lattisu.app into your Applications folder.
+4. Restart your DAW and search for Lattisu in the plugin list.
+
+In Finder, press Command + Shift + G, paste the path above and press Enter.
+If macOS says the file is from an unidentified developer, right-click it,
+choose Open, then click Open again.

@@ -191,6 +191,13 @@ void VocoderEngine::prepare (double newSampleRate, int maximumBlockSize)
         f.setCutoffFrequency (unvHpHz);
         f.setResonance (0.707f);
     }
+    for (auto& f : unvNzHP)
+    {
+        f.prepare (spec);
+        f.setType (juce::dsp::StateVariableTPTFilterType::highpass);
+        f.setCutoffFrequency (unvHpHz);
+        f.setResonance (0.707f);
+    }
     filterDirty.store (true);
 
     hopCounter = 0;
@@ -275,6 +282,7 @@ void VocoderEngine::reset()
         waterPh[ch] = (float) ch * 1.9f;
     }
     for (auto& f : unvHP) f.reset();
+    for (auto& f : unvNzHP) f.reset();
     tiltLp[0] = tiltLp[1] = 0.0f;
 
     /* 滤波组的积分器与包络也一并清掉，否则切引擎 / 复位会带出旧尾巴 */
@@ -336,7 +344,10 @@ void VocoderEngine::reset()
     sineTransGain = 1.0f;
     unvDetect = 0.0f;
     unvMatch = 1.0f;
+    unvNzMatch = 1.0f;
     levelAnchorG = 1.0f;
+    /* 精简量归零：从 1 直接淡出会「咔」，从 0 淡入听不见；切引擎正是这种时机。 */
+    leanMix = 0.0f;
     vintLp[0] = vintLp[1] = 0.0f;
 }
 
@@ -390,6 +401,7 @@ void VocoderEngine::setCarrierType (int type)   { carrierType.store (juce::jlimi
 void VocoderEngine::setCarrierInput (int src)   { carrierSrc.store (juce::jlimit (0, 1, src)); }
 void VocoderEngine::setResynthMode (int mode)   { resynthMode.store (juce::jlimit (0, 1, mode)); }
 void VocoderEngine::setCarrierEnhance (bool b)  { carrierEnhance.store (b); }
+void VocoderEngine::setLean (bool b)             { lean.store (b); }
 void VocoderEngine::setDepth (float d)          { depth.store (juce::jlimit (0.0f, 1.0f, d)); }
 void VocoderEngine::setModMode (int mode)       { modMode.store (juce::jlimit (0, 1, mode)); }
 void VocoderEngine::setModSource (int src)      { modSource.store (juce::jlimit (0, 1, src)); }
@@ -557,6 +569,7 @@ void VocoderEngine::setUnvoicedAmount (float a) { unvAmount.store (juce::jlimit 
 void VocoderEngine::setUnvoicedSpeed (float s)  { unvSpeed.store (juce::jlimit (0.0f, 1.0f, s)); }
 void VocoderEngine::setUnvoicedSens (float s)   { unvSens.store (juce::jlimit (0.0f, 1.0f, s)); }
 void VocoderEngine::setUnvoicedDepth (float d)  { unvDepth.store (juce::jlimit (0.0f, 1.0f, d)); }
+void VocoderEngine::setUnvoicedSource (int src) { unvSrc.store (src == 1 ? 1 : 0); }
 
 void VocoderEngine::setLfoOn (bool b)         { lfoOn.store (b); }
 void VocoderEngine::setLfoShape (int s)       { lfoShape.store (juce::jlimit (0, 4, s)); }
@@ -2212,6 +2225,9 @@ float VocoderEngine::bandSample (int ch, float m, float car, bool frz)
     const int nB = bdBands;
     const int stages = bdStages;
     const int flw = bdFlwNow;
+    /* lean 不干预带内处理：Enhance 校准与共振峰搬移都是全局效果层，
+       非 Internal 载波同样使用，同源精简不该把它们关掉。
+       精简只在输出处淡出电平锚定，见 anchorG。 */
     float sum = 0.0f;
 
     for (int b = 0; b < nB; ++b)
@@ -2287,6 +2303,8 @@ float VocoderEngine::bandSample (int ch, float m, float car, bool frz)
         float& msq = bdCarMs[ch][b];
         msq += bdMsC * (cb * cb - msq);
 
+        /* 逐带归一/曲线/LFO/频率权重 + Enhance 校准 + 共振峰搬移都是常规处理，
+           lean 一律不碰；它只管输出处的全局电平锚定。 */
         sum += cb * eb * bdGain[b] * lfoMul[(size_t) b] * bdCarNorm[b] * bdFreqG[b]
                * bdCalRel[b] * bdFormG[b];
     }
@@ -2377,6 +2395,23 @@ void VocoderEngine::process (juce::AudioBuffer<float>& buffer,
     const int engNow = engine.load();
     const bool bandEng = (engNow == EngBand);
     const bool frz = freeze.load();
+
+    /* 同源精简判定：载波下拉直接选 Internal（不是 Resynth 里退化出来的那个）、
+       调制也选 Internal —— 两路都取本轨输入，UI 层面写死，不存在误判。
+       两套引擎共用同一个判定和同一条平滑曲线，切引擎/切开关都不会跳电平。 */
+    const bool bothInternal = (cmodeRaw == CarExternal && csrc == SrcInput
+                                && mmode == ModExternal && msrc == SrcInput);
+    /* 只在滤波组生效：spectrum 的精简会退化成熨平的干声，不做半套旁路。
+       开关状态照样存盘，切引擎过去不会误作用，切回来还是用户那次的选择。 */
+    const float leanTgt = (bandEng && bothInternal && lean.load()) ? 1.0f : 0.0f;
+    leanMix += 0.04f * (leanTgt - leanMix);
+    if (std::abs (leanMix - leanTgt) < 1.0e-4f) leanMix = leanTgt;
+
+    /* 清音源切换平滑：目标 0 = Mod（原调制声）, 1 = Noise（白噪）。
+       在 hop 之外按块更新，切源时源与匹配增益一起走同一条 mix，不跳电平。 */
+    const float unvSrcTgt = (unvSrc.load() == 0) ? 1.0f : 0.0f;
+    unvSrcMix += 0.08f * (unvSrcTgt - unvSrcMix);
+    if (std::abs (unvSrcMix - unvSrcTgt) < 1.0e-4f) unvSrcMix = unvSrcTgt;
 
     /* 重合成要频谱级访问，滤波组摸不到那个精度 —— 那一档在滤波组里退化成外源 */
     const int  cmode = (bandEng && cmodeRaw == CarResynth) ? CarExternal : cmodeRaw;
@@ -2517,7 +2552,8 @@ void VocoderEngine::process (juce::AudioBuffer<float>& buffer,
 
     /* 直通电平匹配：每 hop 用湿声与调制信号的 rms 比值校正一次，
        否则清音段接进来会比声码器输出小一大截 */
-    float accWet = 0.0f, accMod = 0.0f;
+    float accWet = 0.0f, accMod = 0.0f, accNz = 0.0f;
+    float unvNzSmp[2] { 0.0f, 0.0f };   /* 当前样本的清音白噪（高通后） */
 
     /* bypass 时仍照常跑引擎：延迟与内部状态保持连续，解除时不会吐出残留 */
     for (int i = 0; i < numSamples; ++i)
@@ -2670,6 +2706,10 @@ void VocoderEngine::process (juce::AudioBuffer<float>& buffer,
 
             /* 正弦组没有时域载波，监听载波时给正弦组的输出（那本来就已经延迟过） */
             carNow[ch] = sineMode ? wetS[ch] : carAl;
+
+            /* 清音白噪源：独立随机流 + 独立高通，和调制源各算各的电平。
+               每样本都跑（不只在替换时），滤波器从 0 拉起来才没有瞬态。 */
+            unvNzSmp[ch] = unvNzHP[ch].processSample (0, nzRng.nextFloat() * 2.0f - 1.0f);
         }
 
         if (++dryW >= kLineLen)
@@ -2683,6 +2723,8 @@ void VocoderEngine::process (juce::AudioBuffer<float>& buffer,
                    + (nch > 1 ? wetS[1] * wetS[1] : 0.0f)) / (float) nch;
         accMod += (modAl[0] * modAl[0]
                    + (nch > 1 ? modAl[1] * modAl[1] : 0.0f)) / (float) nch;
+        accNz += (unvNzSmp[0] * unvNzSmp[0]
+                  + (nch > 1 ? unvNzSmp[1] * unvNzSmp[1] : 0.0f)) / (float) nch;
 
         if (++hopCounter >= H)
         {
@@ -2697,6 +2739,16 @@ void VocoderEngine::process (juce::AudioBuffer<float>& buffer,
                 const float tgt = juce::jlimit (0.6f, 1.6f, wr / mr);
                 unvMatch += 0.5f * (tgt - unvMatch);
 
+                /* 白噪替换源单独匹配：让噪声段的 RMS 落回湿声电平，
+                   和调制源对齐到同一目标 —— 切 Noise/Mod 才不会忽大忽小。
+                   白噪高通后 RMS 稳定，用同一个hop节奏平滑即可。 */
+                const float nr = std::sqrt (accNz / (float) H);
+                if (nr > 1.0e-4f)
+                {
+                    const float tgtN = juce::jlimit (0.05f, 1.0f, wr / nr);
+                    unvNzMatch += 0.5f * (tgtN - unvNzMatch);
+                }
+
                 /* 全局电平锚定：不管引擎 / 三轴 / 载波怎么换，湿声都收敛到
                    调制输入的 −0.75 dB（用户要的 0～−1.5 dB 区间中点）。
                    湿声偏响就压、偏轻就抬；0.1 的慢平滑避免逐 hop 抽气。
@@ -2706,7 +2758,7 @@ void VocoderEngine::process (juce::AudioBuffer<float>& buffer,
                 const float ag   = juce::jlimit (0.25f, 4.0f, want / wr);
                 levelAnchorG += 0.1f * (ag - levelAnchorG);
             }
-            accWet = accMod = 0.0f;
+            accWet = accMod = accNz = 0.0f;
 
             if (bandEng)
             {
@@ -2945,17 +2997,25 @@ void VocoderEngine::process (juce::AudioBuffer<float>& buffer,
                    干声不动 —— 干湿比仍由 wet 旋钮说了算。
                    bdSepTrim 乘在锚定之后：这是分离度档位的残余电平微调，
                    放在锚定前面会被它回吞（bdSepMakeup 调不动就是这原因）。 */
-                const float wetAnchor = wetS[ch] * levelAnchorG
+                /* 同源精简把全局锚定淡出到 1：逐带归一本来就让输出 ≈ 输入，
+                   再锚一次反而把「自己套自己」的电平压掉 0.75 dB。
+                   bdSepTrim 是分离度残余微调，骨架的一部分，不动。 */
+                const float anchorG = 1.0f + (1.0f - leanMix) * (levelAnchorG - 1.0f);
+                const float wetAnchor = wetS[ch] * anchorG
                                       * (bandEng ? bdSepTrim : 1.0f);
                 out = dAl[ch] * (1.0f - wet) + wetAnchor * wet;
-                /* 替换源就是分析源本身：Internal 时是干声、Sidechain 时是侧链人声。
-                   调制选 Noise 时噪声不能当清音，退回本轨干声。
-                   滤波器一直跑（不只在替换时），从 0 拉起来才不会有瞬态。
-                   替换源同样吃锚定增益，清音段才不会比声码段突然响一截。 */
-                const float usrc = (mmode == ModNoise) ? dAl[ch] : modAl[ch];
-                const float uhp  = unvHP[ch].processSample (0, usrc);
+                /* 清音替换源两选一：Mod = 分析源本身（Internal 干声 / Sidechain 侧链人声，
+                   调制选 Noise 时退回本轨干声）；Noise = 独立白噪。
+                   两路滤波器都一直跑（不只在替换时），从 0 拉起来才不会有瞬态。
+                   替换源吃各自的电平匹配 + 全局锚定，清音段才不会比声码段突然响一截。
+                   unvSrcMix 对「源」和「匹配增益」用同一条曲线混合，切源不跳电平。 */
+                const float usrcMod = (mmode == ModNoise) ? dAl[ch] : modAl[ch];
+                const float uhpMod  = unvHP[ch].processSample (0, usrcMod);
+                const float mixNz   = unvSrcMix;
+                const float uhp     = uhpMod * (1.0f - mixNz) + unvNzSmp[ch] * mixNz;
+                const float mt      = unvMatch * (1.0f - mixNz) + unvNzMatch * mixNz;
                 if (unvA > 1.0e-4f)
-                    out = out * (1.0f - unvA) + uhp * unvMatch * levelAnchorG * unvA;
+                    out = out * (1.0f - unvA) + uhp * mt * anchorG * unvA;
             }
 
             float finalOut = out * outGain;
